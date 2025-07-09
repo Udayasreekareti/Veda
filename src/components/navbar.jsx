@@ -10,7 +10,7 @@ import { Bars3Icon, BellIcon, XMarkIcon } from '@heroicons/react/24/outline'
 function classNames(...classes) {
   return classes.filter(Boolean).join(' ')
 }
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import logo from '../../public/vedabux-logo-7.jpg'
 import RootContext from './config/rootcontext';
 import { useContext } from 'react';
@@ -45,9 +45,9 @@ export default function NavBar() {
           </div>
           <div className="flex flex-1 items-center justify-center sm:items-center sm:justify-start">
             <div className="flex shrink-0 items-center">
-              <a href='/'>
+              <Link to={"/"} className="flex items-center gap-2">
                 <img alt={"image"} className="h-16 w-auto" src={logo} />
-              </a>
+              </Link>
             </div>
           </div>
           <div className="absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0">

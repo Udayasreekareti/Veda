@@ -19,12 +19,8 @@ export const Sidebar = () => {
           const isActive = location.pathname === item.link;
 
           return (
-            <Link to={item.link} className="flex items-center gap-2">
-              <div
-                key={idx}
-                className={`flex items-center gap-3 cursor-pointer ${isActive ? "text-orange-500" : "text-gray-600 hover:text-orange-300"
-                  }`}
-              >
+            <Link key={idx} to={item.link} className="flex items-center gap-2">
+              <div className={`flex items-center gap-3 cursor-pointer ${isActive ? "text-orange-500" : "text-gray-600 hover:text-orange-300"}`}>
                 {item.icon}
                 <span className="hidden group-hover:inline">{item.label}</span>
               </div>

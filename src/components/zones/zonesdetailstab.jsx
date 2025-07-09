@@ -23,12 +23,12 @@ export default function ZonesDetailsTab(props) {
                 <span className="font-bold text-2xl">Zones - {data?.ZONE_NAME}</span>
             </div>
             <ButtonTab
-                style={'sm:block mb-5 sm:pl-12 pt-6'}
+                style={'sm:block mb-5 sm:pl-6 pt-6'}
                 onTabClick={onTabClick}
                 tabs={tabs}
                 screen={screen}
             />
-            <div className="sm:px-12">
+            <div className="sm:pl-6">
                 {screen === "details" && data ? (
                     <ZonesDetails
                         data={data}

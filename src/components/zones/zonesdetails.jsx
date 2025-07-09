@@ -22,9 +22,9 @@ export default function ZoneDetails({ data }) {
   };
 
   return (
-    <div className="bg-white w-full max-w-4xl rounded-xl p-4 space-y-6 relative border border-gray-200">
+    <div className="bg-white w-full rounded-xl p-4 space-y-6 relative border border-gray-200">
       <div className="flex flex-col lg:flex-row justify-between gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm w-full">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm w-[70%]">
           <div>
             <p className="text-gray-500">City</p>
             <p className="font-medium text-gray-900">{data.CITY}</p>
@@ -56,9 +56,9 @@ export default function ZoneDetails({ data }) {
         </div>
 
         {/* Right Panel - Preview Map */}
-        <div className="lg:w-[40%] w-full border-l pl-5 border-gray-100">
+        <div className="w-[25%] border-l pl-5 border-gray-100">
           <p className="text-gray-700 font-semibold mb-2">Zone Preview Map:</p>
-          <div className="h-64 w-full rounded-lg overflow-hidden border border-gray-200">
+          <div className="h-64 w-[100%] rounded-lg overflow-hidden border border-gray-200">
             <MapContainer
               style={{ height: "100%", width: "100%" }}
               center={polygonCoords[0] || [17.385, 78.4867]}
