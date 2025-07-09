@@ -17,8 +17,8 @@ function ZonesList(props) {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                        {zones.map((zone) => (
-                            <tr key={zone._id} className="hover:bg-gray-50">
+                        {zones.map((zone,index) => (
+                            <tr key={index} className="hover:bg-gray-50">
                                 <td className="px-4 py-3">{highlightMatch(zone.ZONE_NAME, debouncedText)}</td>
                                 <td className="px-4 py-3">{zone.CITY}</td>
                                 <td className="px-4 py-3">{zone.STATE}</td>
@@ -40,10 +40,10 @@ function ZonesList(props) {
                                     </span>
                                 </td>
                                 <td className="px-4 py-3 text-center">
-                                    <button onClick={() => editForm(zone)} className="text-blue-600 hover:text-blue-800">
+                                    <button onClick={() => editForm(index,"update")} className="text-blue-600 hover:text-blue-800">
                                         <PencilIcon className="h-5 w-5 inline" />
                                     </button>
-                                    <button onClick={() => deleteItem(zone)} className="text-red-500 hover:text-red-700">
+                                    <button onClick={() => deleteItem(index)} className="text-red-500 hover:text-red-700">
                                         <TrashIcon className="h-5 w-5 inline" />
                                     </button>
                                     <button

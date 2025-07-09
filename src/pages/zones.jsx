@@ -5,8 +5,6 @@ import NewPagination from "../components/common/pagination";
 import ZonesDetailsTab from "../components/zones/zonesdetailstab";
 import ZonesList from "../components/zones/zoneslist";
 import AddZones from "../components/zones/addzones";
-import RootContext from "../components/config/rootcontext";
-const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbXBsb3llZUlkIjoiNjc3Y2JlZWQ5MWEwMGU2ZGI0Y2NjZGE0IiwiaWF0IjoxNzQ5NzIwMzU3fQ.2q5_QyanDTK6blnTInlaYswDenMGWwbAP-Fqg47Aq4E"
 import { zones } from "../components/config/data"
 export default function Zones() {
     const [screen, setScreen] = useState("zone");
@@ -15,6 +13,7 @@ export default function Zones() {
     const [changeMode, setChangeMode] = useState("create");
     const [editData, setEditData] = useState({});
     const [Zonedetails, setZoneDetails] = useState("")
+    const [zoness, setZones] = useState(zones || [])
     const [pageIndex, setPageIndex] = useState(1);
     const pageLimit = 10;
     const inputRef = useRef();
@@ -24,7 +23,6 @@ export default function Zones() {
         area: "",
         state: ""
     });
-    // const [zones, setZones] = useState([]);
     const [editingIndex, setEditingIndex] = useState(null);
     const nameInputRef = useRef(null);
     const mapRef = useRef();
@@ -85,7 +83,7 @@ export default function Zones() {
 
 
     const filteredData =
-        debouncedText === "" ? zones : searchData(zones, debouncedText);
+        debouncedText === "" ? zoness : searchData(zoness, debouncedText);
     const indexOfLastData = pageIndex * pageLimit;
     const indexOfFirstData = indexOfLastData - pageLimit;
     const currentData = filteredData?.slice(indexOfFirstData, indexOfLastData);
@@ -95,53 +93,80 @@ export default function Zones() {
     };
 
     const handleEdit = (index) => {
-        const zoneToEdit = zones[index];
-        setEditData(zoneToEdit)
+        const zoneToEdit = zoness[index];
+        setEditData(zoneToEdit);
+
         const { GEOMETRY } = zoneToEdit;
         const coordinates = GEOMETRY?.coordinates?.[0];
-
         if (!coordinates) return;
 
-        const latlngs = coordinates.map(coord => ({ lat: coord[1], lng: coord[0] }));
+        // Convert [lng, lat] to [lat, lng] for Leaflet
+        const latlngs = coordinates.map(([lng, lat]) => ({ lat, lng }));
 
+        // Create a polygon layer for editing
         const polygonLayer = L.polygon(latlngs, {
             color: 'orange',
             weight: 2,
         });
 
-        // Remove existing layer with same ID if any
+        // Remove any existing layer with the same ID
         drawnItemsRef.current.eachLayer(layer => {
             if (layer.options.clusterId === zoneToEdit._id) {
                 drawnItemsRef.current.removeLayer(layer);
             }
         });
 
-        // Add new layer with reference ID for tracking
-
+        // Add clusterId for reference and enable editing
         polygonLayer.options.clusterId = zoneToEdit._id;
         polygonLayer.editing.enable();
 
-        // 🆕 Add edit event listener to update area after editing
+        // 🔄 Add edit listener for overlap validation
         polygonLayer.on('edit', () => {
             updateZoneDataFromLayer("cluster", polygonLayer);
         });
 
         drawnItemsRef.current.addLayer(polygonLayer);
 
+        // ✅ Auto-zoom using raw coordinates
+        const bounds = L.latLngBounds(latlngs);
+        if (mapRef.current && bounds.isValid()) {
+            const center = bounds.getCenter();
+            mapRef.current.setView(center, 15); // 🔍 fixed zoom level
+            // Alternatively: mapRef.current.fitBounds(bounds, { padding: [20, 20] });
+        }
 
+        // Update form state
         setZonesPayload({
             name: zoneToEdit.ZONE_NAME,
             area: zoneToEdit.AREA,
-            layer: polygonLayer,
+            city: zoneToEdit.CITY,
             state: zoneToEdit.STATE,
+            layer: polygonLayer,
             rawLatLngs: latlngs,
         });
 
         setEditingIndex(index);
         setTimeout(() => {
-            if (nameInputRef.current) nameInputRef.current.focus();
+            nameInputRef.current?.focus();
         }, 100);
     };
+
+    const deleteItem = (index) => {
+        const zoneToDelete = zoness[index];
+        if (!zoneToDelete) return;
+
+        // Remove layer from map
+        if (drawnItemsRef.current) {
+            drawnItemsRef.current.eachLayer((layer) => {
+                if (layer.options.clusterId === zoneToDelete._id) {
+                    drawnItemsRef.current.removeLayer(layer);
+                }
+            });
+        }
+
+        setZones((prevZones) => prevZones.filter((_, i) => i !== index));
+    };
+
     return (
         <div className="h-full mt-20 ml-6 sm:ml-16">
             {screen === "zone" ? (
@@ -166,7 +191,7 @@ export default function Zones() {
                         <ZonesList
                             zones={currentData}
                             editForm={editForm}
-                            handleDelete={() => { }}
+                            deleteItem={deleteItem}
                             highlightMatch={highlightMatch}
                             debouncedText={debouncedText}
                             showDetails={showDetails}
@@ -187,7 +212,7 @@ export default function Zones() {
                     cancel={cancel}
                     changeMode={changeMode}
                     drawnItemsRef={drawnItemsRef}
-                    zones={zones}
+                    zones={zoness}
                     editingIndex={editingIndex}
                     zonesPayload={zonesPayload}
                     setZonesPayload={setZonesPayload}

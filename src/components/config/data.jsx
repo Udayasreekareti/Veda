@@ -95,7 +95,7 @@ export const zones = [
         "CITY": "Kavadiguda",
         "STATE": "Telangana",
         "AREA": "2.57",
-        "STATUS": 1,
+        "STATUS": 3,
         "CREATED_ON": "2025-06-07T10:08:30.119Z",
         "__v": 0
     },
@@ -185,7 +185,7 @@ export const zones = [
             "type": "Polygon"
         },
         "AREA": "308.84",
-        "STATUS": 1,
+        "STATUS": 2,
         "CREATED_ON": "2025-06-23T15:45:34.949Z",
         "__v": 0,
         "UPDATED_ON": "2025-06-23T15:45:50.345Z"
@@ -310,7 +310,7 @@ export const zones = [
         "CITY": "vij",
         "STATE": "ap",
         "AREA": "279.84",
-        "STATUS": 1,
+        "STATUS": 3,
         "CREATED_ON": "2025-06-26T03:11:03.231Z",
         "__v": 0,
         "UPDATED_ON": "2025-06-26T04:15:22.420Z"
