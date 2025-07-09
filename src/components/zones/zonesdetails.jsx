@@ -22,7 +22,7 @@ export default function ZoneDetails({ data }) {
   };
 
   return (
-    <div className="bg-white w-full max-w-4xl rounded-xl p-4 shadow-xl space-y-6 relative border border-gray-200">
+    <div className="bg-white w-full max-w-4xl rounded-xl p-4 space-y-6 relative border border-gray-200">
       <div className="flex flex-col lg:flex-row justify-between gap-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm w-full">
           <div>

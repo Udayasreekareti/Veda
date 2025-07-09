@@ -17,7 +17,7 @@ export default function ZonesDetailsTab(props) {
 
 
     return (
-        <div className="py-3 px-5">
+        <div className="py-3">
             <div className="flex gap-5 place-items-center mb-3 font-semibold">
                 <ArrowLeftIcon className="h-8 hover:cursor-pointer fill-red-600" onClick={cancel} />
                 <span className="font-bold text-2xl">Zones - {data?.ZONE_NAME}</span>

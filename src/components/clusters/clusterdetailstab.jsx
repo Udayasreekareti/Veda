@@ -23,19 +23,17 @@ export default function ClusterDetailsTab(props) {
                 <span className="font-bold text-2xl">Cluster - {data?.CLUSTER_NAME}</span>
             </div>
             <ButtonTab
-                style={'sm:block mb-5 sm:pl-12 pt-6'}
+                style={'sm:block mb-5 pt-6'}
                 onTabClick={onTabClick}
                 tabs={tabs}
                 screen={screen}
             />
-            <div className="sm:px-12">
-                {screen === "details" && data ? (
-                    <ClusterDetails
-                        data={data}
-                        editForm={editForm}
-                    />
-                ) : null}
-            </div>
+            {screen === "details" && data ? (
+                <ClusterDetails
+                    data={data}
+                    editForm={editForm}
+                />
+            ) : null}
         </div>
     )
 }
