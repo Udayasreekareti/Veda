@@ -151,15 +151,9 @@ const states = [
 
 const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbXBsb3llZUlkIjoiNjc3Y2JlZWQ5MWEwMGU2ZGI0Y2NjZGE0IiwiaWF0IjoxNzQ5NzIwMzU3fQ.2q5_QyanDTK6blnTInlaYswDenMGWwbAP-Fqg47Aq4E"
 const AddClusters = (props) => {
-    const { cancel, drawnItemsRef, editData } = props;
+    const { cancel, changeMode, drawnItemsRef, setNewClusterData, newClusterData, editData } = props;
     const [clusters, setClusters] = useState([]);
     const [partitions, setPartitionData] = useState([]);
-    const [newClusterData, setNewClusterData] = useState({
-        name: "",
-        city: "",
-        area: "",
-        state: ""
-    });
     const [editingIndex, setEditingIndex] = useState(null);
     const [drawingForPartitionIndex, setDrawingForPartitionIndex] = useState(null);
     const [newPartitionData, setNewPartitionData] = useState({
@@ -175,8 +169,7 @@ const AddClusters = (props) => {
 
     const nameInputRef = useRef(null);
     const mapRef = useRef();
-    // const drawnItemsRef = useRef(new L.FeatureGroup());
-
+    // const drawnItemsRef = useRef(new L.FeatureGroup());   
 
     const handleCreate = (layer) => {
         const rawLatLngs = layer.getLatLngs()[0]; // [LatLng]
@@ -789,54 +782,126 @@ const AddClusters = (props) => {
     }, []);
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 px-4 sm:px-6 lg:px-16 py-6 mt-20 h-[350x]">
-            <div className="space-y-6">
-                <div className="bg-white p-6 rounded-xl shadow-xl space-y-6 w-full">
-                    <div className="flex items-center justify-between border-b pb-3">
-                        <h2 className="text-2xl font-bold text-gray-800">Add Cluster</h2>
-                        <button
-                            className="bg-green-600 text-white px-5 py-2 rounded-lg hover:bg-green-700 transition"
-                            onClick={handleDrawClick}
-                        >
-                            + Create Cluster
-                        </button>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 px-4 sm:px-8 lg:px-16 py-10 mt-20">
+            {/* Cluster Form */}
+            <div className="space-y-8">
+                <div className="bg-white p-8 rounded-2xl shadow-xl">
+                    <div className="flex items-center justify-between border-b pb-4 mb-6">
+                        <h2 className="text-2xl font-semibold text-gray-800">
+                            {changeMode === "update" ? "Edit Cluster" : "Add Cluster"}
+                        </h2>
+                        {changeMode !== "update" && (
+                            <button
+                                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition text-sm font-medium"
+                                onClick={handleDrawClick}
+                            >
+                                + Create Cluster
+                            </button>
+                        )}
                     </div>
 
-                    <form
-                        onSubmit={handleFormSubmit}
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-                    >
-                        <Input title="Cluster Name" type="text" placeholder="Enter Cluster Name" value={newClusterData.name} onChange={(e) => setNewClusterData(prev => ({ ...prev, name: e.target.value }))} required ref={nameInputRef} />
-                        <Input title="City Name" type="text" placeholder="Enter City Name" value={newClusterData.city} onChange={(e) => setNewClusterData(prev => ({ ...prev, city: e.target.value }))} required />
-                        <ComboBox title="State" placeholder="Select State" data={states || []} value={newClusterData.state} onChange={(e) => setNewClusterData(prev => ({ ...prev, state: e }))} />
-                        <Input title="Area (sq. km)" type="text" value={newClusterData?.area} disabled required />
+                    <form onSubmit={handleFormSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Input
+                            title="Cluster Name"
+                            type="text"
+                            placeholder="Enter Cluster Name"
+                            value={newClusterData.name}
+                            onChange={(e) => setNewClusterData(prev => ({ ...prev, name: e.target.value }))}
+                            required
+                            ref={nameInputRef}
+                        />
+                        <Input
+                            title="City Name"
+                            type="text"
+                            placeholder="Enter City Name"
+                            value={newClusterData.city}
+                            onChange={(e) => setNewClusterData(prev => ({ ...prev, city: e.target.value }))}
+                            required
+                        />
+                        <ComboBox
+                            title="State"
+                            placeholder="Select State"
+                            data={states || []}
+                            value={newClusterData.state}
+                            onChange={(e) => setNewClusterData(prev => ({ ...prev, state: e }))}
+                        />
+                        <Input
+                            title="Area (sq. km)"
+                            type="text"
+                            value={newClusterData?.area}
+                            disabled
+                            required
+                        />
                     </form>
                 </div>
 
+                {/* Partition Form */}
                 {drawingForPartitionIndex !== null && newPartitionData.layer && (
-                    <div className="bg-white p-6 rounded-xl shadow space-y-4">
-                        <h3 className="text-xl font-bold text-blue-600">Add Partition to: {clusters[drawingForPartitionIndex]?.name}</h3>
-                        <form
-                            onSubmit={handlePartitionSubmit}
-                            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-                        >
-                            <Input title="Partition Name" type="text" placeholder="Enter Partition Name" value={newPartitionData.name} onChange={(e) => setNewPartitionData(prev => ({ ...prev, name: e.target.value }))} required />
-                            <Input title="City" type="text" placeholder="Enter City" value={newPartitionData.city} onChange={(e) => setNewPartitionData(prev => ({ ...prev, city: e.target.value }))} required />
-                            <ComboBox title="State" placeholder="Select State" data={states || []} value={newPartitionData.state} onChange={(e) => setNewPartitionData(prev => ({ ...prev, state: e }))} />
-                            <Input title="Area (sq. km)" type="text" value={newPartitionData.area} disabled required />
+                    <div className="bg-white p-8 rounded-2xl shadow-xl space-y-6">
+                        <h3 className="text-xl font-semibold text-blue-600">
+                            Add Partition to: {clusters[drawingForPartitionIndex]?.name}
+                        </h3>
+                        <form onSubmit={handlePartitionSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <Input
+                                title="Partition Name"
+                                type="text"
+                                placeholder="Enter Partition Name"
+                                value={newPartitionData.name}
+                                onChange={(e) => setNewPartitionData(prev => ({ ...prev, name: e.target.value }))}
+                                required
+                            />
+                            <Input
+                                title="City"
+                                type="text"
+                                placeholder="Enter City"
+                                value={newPartitionData.city}
+                                onChange={(e) => setNewPartitionData(prev => ({ ...prev, city: e.target.value }))}
+                                required
+                            />
+                            <ComboBox
+                                title="State"
+                                placeholder="Select State"
+                                data={states || []}
+                                value={newPartitionData.state}
+                                onChange={(e) => setNewPartitionData(prev => ({ ...prev, state: e }))}
+                            />
+                            <Input
+                                title="Area (sq. km)"
+                                type="text"
+                                value={newPartitionData.area}
+                                disabled
+                                required
+                            />
                         </form>
                     </div>
                 )}
+
+                {/* Footer Buttons */}
+                <div className="flex justify-end gap-4 mt-4">
+                    <Button
+                        type="button"
+                        onClick={() => {
+                            if (newClusterData.layer && drawnItemsRef.current) {
+                                drawnItemsRef.current.removeLayer(newClusterData.layer);
+                            }
+                            setNewClusterData({ name: "", city: "", area: "", state: "", layer: null });
+                            cancel();
+                        }}
+                        title="Cancel"
+                        btnType="cancel"
+                    />
+                    <Button type="submit" btnType="save" title="Save" />
+                </div>
             </div>
 
             {/* Map Section */}
-            <div className="w-full h-full">
-                <div className="bg-white rounded-lg shadow-lg p-4 h-full flex flex-col">
-                    <h2 className="text-lg font-bold text-gray-800 mb-4">Cluster Map View</h2>
-                    <div className="flex-1 rounded overflow-hidden border border-gray-200">
+            <div className="w-full h-[700px]">
+                <div className="bg-white rounded-2xl shadow-xl p-4 h-full flex flex-col">
+                    <h2 className="text-lg font-semibold text-gray-800 mb-4">Cluster Map View</h2>
+                    <div className="flex-1 rounded overflow-hidden border border-gray-300">
                         <MapContainer
                             center={[17.3871, 78.49167]}
-                            zoom={7}
+                            zoom={9}
                             style={{ height: '100%', width: '100%' }}
                             whenCreated={(mapInstance) => { mapRef.current = mapInstance; }}
                             className="rounded"
@@ -845,7 +910,6 @@ const AddClusters = (props) => {
                                 attribution='© OpenStreetMap contributors'
                                 url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
                             />
-
                             <FeatureGroup>
                                 <DrawControl
                                     onDrawStart={(fn) => (drawStartRef.current = fn)}
@@ -870,7 +934,6 @@ const AddClusters = (props) => {
                                                 }}
                                             />
                                         )}
-
                                         {clusterPartitions?.map((partition) => (
                                             <Polygon
                                                 key={`${cluster._id}-${partition._id}`}
@@ -884,27 +947,6 @@ const AddClusters = (props) => {
                         </MapContainer>
                     </div>
                 </div>
-            </div>
-            {/* <div className="col-span-full flex justify-end gap-3 mt-2">
-                <Button type="button" onClick={() => {
-                    if (newPartitionData.layer) {
-                        drawnItemsRef.current.removeLayer(newPartitionData.layer);
-                    }
-                    setNewPartitionData({ name: '', city: '', area: '', layer: null, latlngs: [] });
-                    setDrawingForPartitionIndex(null);
-                    cancel()
-                }} title="cancel" btnType="cancel" />
-                <Button type="submit" btnType="save" title="Save Partition" />
-            </div> */}
-            <div className="col-span-full flex justify-end gap-3 mt-2">
-                <Button type="button" onClick={() => {
-                    if (newClusterData.layer && drawnItemsRef.current) {
-                        drawnItemsRef.current.removeLayer(newClusterData.layer);
-                    }
-                    setNewClusterData({ name: "", city: "", area: "", state: "", layer: null });
-                    cancel()
-                }} title="cancel" btnType="cancel" />
-                <Button type="submit" btnType="save" title="Save" />
             </div>
         </div>
     );
