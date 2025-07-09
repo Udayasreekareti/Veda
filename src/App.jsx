@@ -23,8 +23,8 @@ function App() {
     <RootContext.Provider value={{ rootContext, setRootContext }}>
       <div className="bg-white min-h-screen">
         <NavBar />
-        {!rootContext.authenticated && <Sidebar />}
-        <Routes>
+        {rootContext.authenticated && <Sidebar />}
+        <Routes className={"ml-10"}>
           {/* Public Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<RegisterForm />} />
@@ -38,7 +38,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-
           <Route
             path="/pooja-items"
             element={

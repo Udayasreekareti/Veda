@@ -6,9 +6,9 @@ import RootContext from '../config/rootcontext';
 const ProtectedRoute = ({ children }) => {
   const { rootContext } = useContext(RootContext);
 
-  // if (!rootContext?.authenticated) {
-  //   return <Navigate to="/login" replace />;
-  // }
+  if (!rootContext?.authenticated) {
+    return <Navigate to="/login" replace />;
+  }
 
   return children;
 };
