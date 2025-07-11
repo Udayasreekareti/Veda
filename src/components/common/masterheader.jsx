@@ -29,7 +29,7 @@ export default function MasterHeader(props) {
     return (
         <div className="flex-col sm:flex-row sm:gap-10 flex gap-5 sm:items-center">
             <h1 className="text-2xl font-semibold text-gray-900 capitalize">{`${title}`}</h1>
-            <div className="relative border border-gray-400 rounded-md p-1.5">
+            <div className="relative border border-gray-400 rounded-md p-2.5">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-1">
                     <MagnifyingGlassIcon className="h-5 fill-slate-400" />
                 </div>

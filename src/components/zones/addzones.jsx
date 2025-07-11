@@ -115,7 +115,7 @@ const AddZones = (props) => {
         setZonesPayload,
         zonesPayload,
         nameInputRef,
-        drawnItemsRef
+        drawnItemsRef, states
     } = props;
     const polygonCoords = editData?.GEOMETRY?.coordinates?.[0]?.map(([lng, lat]) => [lat, lng]) || [];
     const { rootContext, setRootContext } = useContext(RootContext);
@@ -255,36 +255,7 @@ const AddZones = (props) => {
             area: area.toFixed(2),
         }));
     }, []);
-    const states = [
-        'Andhra Pradesh',
-        'Arunachal Pradesh',
-        'Assam',
-        'Bihar',
-        'Chhattisgarh',
-        'Goa',
-        'Gujarat',
-        'Haryana',
-        'Himachal Pradesh',
-        'Jharkhand',
-        'Karnataka',
-        'Kerala',
-        'Madhya Pradesh',
-        'Maharashtra',
-        'Manipur',
-        'Meghalaya',
-        'Mizoram',
-        'Nagaland',
-        'Odisha',
-        'Punjab',
-        'Rajasthan',
-        'Sikkim',
-        'Tamil Nadu',
-        'Telangana',
-        'Tripura',
-        'Uttar Pradesh',
-        'Uttarakhand',
-        'West Bengal'
-    ];
+
     const latlngs = zonesPayload.rawLatLngs?.map(p => [+p.lng, +p.lat]) || [];
 
     if (latlngs.length > 0) {

@@ -7,6 +7,7 @@ import ZonesDetailsTab from "../components/zones/zonesdetailstab";
 import ZonesList from "../components/zones/zoneslist";
 import AddZones from "../components/zones/addzones";
 import { zones } from "../components/config/data";
+import ComboBox from "../components/common/combobox";
 
 export default function Zones({ mode = "list" }) {
     const navigate = useNavigate();
@@ -14,6 +15,8 @@ export default function Zones({ mode = "list" }) {
     const location = useLocation();
 
     const [searchText, setSearchText] = useState("");
+    const [filterByState, setFilterByState] = useState("");
+    const [status, setStatus] = useState("");
     const [debouncedText, setDebouncedText] = useState("");
     const [changeMode, setChangeMode] = useState(mode === "edit" ? "edit" : "create");
     const [editData, setEditData] = useState({});
@@ -102,8 +105,22 @@ export default function Zones({ mode = "list" }) {
         return () => clearTimeout(delayDebounce);
     }, [searchText]);
 
-    const filteredData =
-        debouncedText === "" ? zoness : searchData(zoness, debouncedText);
+    // const filteredData =
+    //     debouncedText === "" ? zoness : searchData(zoness, debouncedText);
+
+    const statusMap = {
+        active: 2,
+        inactive: 1,
+        archived: 3,
+    };
+
+    const filteredData = zoness.filter((zone) => {
+        const matchesSearch = !debouncedText || zone?.ZONE_NAME?.toLowerCase().includes(debouncedText.toLowerCase());
+        const matchesState = !filterByState || zone?.STATE === filterByState;
+        const matchesStatus = !status || zone?.STATUS === statusMap[status.toLowerCase()];
+
+        return matchesSearch && matchesState && matchesStatus;
+    });
     const indexOfLastData = pageIndex * pageLimit;
     const indexOfFirstData = indexOfLastData - pageLimit;
     const currentData = filteredData?.slice(indexOfFirstData, indexOfLastData);
@@ -177,18 +194,52 @@ export default function Zones({ mode = "list" }) {
 
         setZones((prevZones) => prevZones.filter((_, i) => i !== index));
     };
+    const states = [
+        'Andhra Pradesh',
+        'Arunachal Pradesh',
+        'Assam',
+        'Bihar',
+        'Chhattisgarh',
+        'Goa',
+        'Gujarat',
+        'Haryana',
+        'Himachal Pradesh',
+        'Jharkhand',
+        'Karnataka',
+        'Kerala',
+        'Madhya Pradesh',
+        'Maharashtra',
+        'Manipur',
+        'Meghalaya',
+        'Mizoram',
+        'Nagaland',
+        'Odisha',
+        'Punjab',
+        'Rajasthan',
+        'Sikkim',
+        'Tamil Nadu',
+        'Telangana',
+        'Tripura',
+        'Uttar Pradesh',
+        'Uttarakhand',
+        'West Bengal'
+    ];
 
     return (
         <div className="h-full mt-20 ml-6">
             {currentScreen === "zone" ? (
                 <div className="relative px-4">
                     <div className="flex flex-col gap-4 md:flex-row md:justify-between">
-                        <MasterHeader
-                            title={"Zone"}
-                            inputRef={inputRef}
-                            searchText={searchText}
-                            setSearchText={setSearchText}
-                        />
+                        <div className="flex flex-col gap-4 sm:flex-row">
+                            <MasterHeader
+                                title={"Zone"}
+                                inputRef={inputRef}
+                                searchText={searchText}
+                                setSearchText={setSearchText}
+                            />
+                            <ComboBox title="State" value={filterByState} placeholder="Enter State" data={states || []} onChange={(val) => setFilterByState(val)} />
+                            <ComboBox title="Status" value={status} placeholder="Enter Status" data={["active", "inactive", "archived"] || []} onChange={(val) => setStatus(val)} />
+                        </div>
                         <div>
                             <Button
                                 type={"button"}
@@ -227,6 +278,7 @@ export default function Zones({ mode = "list" }) {
                     zonesPayload={zonesPayload}
                     setZonesPayload={setZonesPayload}
                     nameInputRef={nameInputRef}
+                    states={states}
                 />
             ) : currentScreen === "details" ? (
                 <ZonesDetailsTab
