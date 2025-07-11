@@ -404,10 +404,10 @@ const AddZones = (props) => {
                     </button>
                 )}
             </div>
-            <div className='w-full h-[300px] flex flex-col sm:flex-row justify-between gap-5 '>
+            <div className='w-full h-[400px] flex flex-col sm:flex-row justify-between gap-5 '>
                 <div className="w-full rounded-md sm:w-1/2">
                     {/* Progress Bar and Stepper */}
-                    <div className="relative w-full px-4 mb-6">
+                    <div className="relative w-full mb-6">
                         <div className="flex justify-between relative z-20">
                             {steps.map((label, index) => {
                                 const isCompleted =
@@ -466,7 +466,7 @@ const AddZones = (props) => {
                     </div>
 
                     {/* Step Content */}
-                    <form onSubmit={handleFormSubmit} className="bg-white p-6 rounded-lg shadow-lg space-y-4">
+                    <form onSubmit={handleFormSubmit} className="bg-white p-4 rounded-lg shadow-lg space-y-4">
                         {step === 0 && (
                             <>
                                 <Input title="Zone Name" disabled={step === 0 && !zonesPayload?.layer} value={zonesPayload.name} onChange={(e) => setZonesPayload((prev) => ({ ...prev, name: e.target.value }))} required={true} error={errors.name} />
