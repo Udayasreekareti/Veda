@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/dashboard';
 import Login from './components/common/login';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import RootContext from './components/config/rootcontext';
 import NavBar from './components/navbar';
 import RegisterForm from './components/common/signup';
@@ -14,71 +14,40 @@ import { Sidebar } from './components/common/sidebar';
 import Zones from './pages/zones';
 import Clusters from './pages/clusters';
 
-
 function App() {
   const context = useContext(RootContext);
-  const [rootContext, setRootContext] = useState(context);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [rootContext, setRootContext] = useState({ ...context, sidebarOpen });
+
+  useEffect(() => {
+    setRootContext(prev => ({ ...prev, sidebarOpen }));
+  }, [sidebarOpen]);
 
   return (
-    <RootContext.Provider value={{ rootContext, setRootContext }}>
-      <div className="bg-white min-h-screen">
+    <RootContext.Provider value={{ rootContext, setRootContext, sidebarOpen, setSidebarOpen }}>
+      <div className="bg-white min-h-screen flex">
         <NavBar />
         {rootContext.authenticated && <Sidebar />}
-        <Routes className={"ml-10"}>
-          {/* Public Routes */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<RegisterForm />} />
-          {/* Protected Routes */}
+        <div className={`transition-all duration-300 flex-1 ${sidebarOpen ? 'ml-36' : 'ml-16'}`}>
+          <Routes>
+            {/* public routes */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<RegisterForm />} />
 
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/pooja-items"
-            element={
-              <ProtectedRoute>
-                <PoojaItems />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/staff"
-            element={
-              <ProtectedRoute>
-                <Staff />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/reports"
-            element={
-              <ProtectedRoute>
-                <Reports />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/clusters"
-            element={
-              <ProtectedRoute>
-                <Clusters />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/zones"
-            element={
-              <ProtectedRoute>
-                <Zones />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
+            {/* protected routes */}
+            <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/pooja-items" element={<ProtectedRoute><PoojaItems /></ProtectedRoute>} />
+            <Route path="/staff" element={<ProtectedRoute><Staff /></ProtectedRoute>} />
+            <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+            <Route path="/clusters" element={<ProtectedRoute><Clusters /></ProtectedRoute>} />
+
+            {/* Zones with nested routes */}
+            <Route path="/zones" element={<ProtectedRoute><Zones /></ProtectedRoute>} />
+            <Route path="/zones/add*" element={<ProtectedRoute><Zones mode="create" /></ProtectedRoute>} />
+            <Route path="/zones/edit/:id" element={<ProtectedRoute><Zones mode="edit" /></ProtectedRoute>} />
+            <Route path="/zones/details/:id" element={<ProtectedRoute><Zones mode="details" /></ProtectedRoute>} />
+          </Routes>
+        </div>
       </div>
       <Toast />
     </RootContext.Provider>

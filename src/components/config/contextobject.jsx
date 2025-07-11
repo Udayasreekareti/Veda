@@ -17,5 +17,7 @@ export const contextObject = {
         type: '',
         title: '',
         message: ''
-    }
+    },
+    sidebarOpen: true,
+    setSidebarOpen: () => { },
 }

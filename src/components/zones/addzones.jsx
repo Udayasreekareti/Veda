@@ -1,5 +1,5 @@
-import React, { useCallback, useContext, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, FeatureGroup, Polygon, useMap, } from 'react-leaflet';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { MapContainer, TileLayer, FeatureGroup, Polygon, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
@@ -9,7 +9,8 @@ import Input from '../common/input';
 import ComboBox from '../common/combobox';
 import Button from '../common/button';
 import RootContext from '../config/rootcontext';
-
+import { CheckIcon } from '@heroicons/react/20/solid';
+import { ArrowLeftIcon } from '@heroicons/react/24/solid';
 
 const DrawControl = ({ onDrawStart, onCreate, onDelete, drawnItemsRef, onEdit }) => {
     const map = useMap();
@@ -21,10 +22,17 @@ const DrawControl = ({ onDrawStart, onCreate, onDelete, drawnItemsRef, onEdit })
         map.addLayer(drawnItems);
 
         const drawControl = new L.Control.Draw({
-            draw: false,
+            draw: {
+                polygon: true,
+                marker: false,
+                circle: false,
+                rectangle: false,
+                polyline: false,
+                circlemarker: false,
+            },
             edit: {
                 featureGroup: drawnItems,
-                remove: false,
+                remove: true,
             },
         });
 
@@ -36,12 +44,8 @@ const DrawControl = ({ onDrawStart, onCreate, onDelete, drawnItemsRef, onEdit })
             onCreate?.(layer);
         };
 
-        // const handleDeleted = (e) => {
-        //   onDelete?.(e);
-        // };
-
         const handleDeleted = (e) => {
-            e.layers.eachLayer(layer => {
+            e.layers.eachLayer((layer) => {
                 const partitionId = layer.options?.partitionId;
                 const clusterId = layer.options?.clusterId;
 
@@ -53,7 +57,6 @@ const DrawControl = ({ onDrawStart, onCreate, onDelete, drawnItemsRef, onEdit })
             });
         };
 
-
         const handleEdited = (e) => {
             e.layers.eachLayer((layer) => {
                 try {
@@ -61,38 +64,18 @@ const DrawControl = ({ onDrawStart, onCreate, onDelete, drawnItemsRef, onEdit })
                     if (!latlngs?.length) return;
 
                     const ring = Array.isArray(latlngs[0]) ? latlngs[0] : latlngs;
-                    const coords = ring.map(p => [p.lng, p.lat]);
-                    coords.push(coords[0]); // Close polygon
+                    const coords = ring.map((p) => [p.lng, p.lat]);
+                    coords.push(coords[0]);
 
                     const polygon = turf.polygon([coords]);
                     const updatedArea = turf.area(polygon) / 1e6;
 
-                    // Check if it's a cluster or partition
-                    if (layer.options?.partitionId) {
-                        setNewPartitionData(prev => ({
-                            ...prev,
-                            layer,
-                            latlngs: ring.map(p => ({ lat: p.lat, lng: p.lng })),
-                            area: updatedArea.toFixed(2),
-                        }));
-                    } else {
-                        setZonesPayload(prev => ({
-                            ...prev,
-                            layer,
-                            rawLatLngs: ring,
-                            area: updatedArea.toFixed(2),
-                        }));
-                    }
-
-                    console.log("Edited polygon area updated:", updatedArea.toFixed(2), "km²");
+                    onEdit?.(layer);
                 } catch (err) {
                     console.error("Error calculating area on edit:", err);
                 }
             });
         };
-
-
-
 
         map.on(L.Draw.Event.CREATED, handleCreated);
         map.on(L.Draw.Event.EDITED, handleEdited);
@@ -123,10 +106,43 @@ const DrawControl = ({ onDrawStart, onCreate, onDelete, drawnItemsRef, onEdit })
 
 const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbXBsb3llZUlkIjoiNjc3Y2JlZWQ5MWEwMGU2ZGI0Y2NjZGE0IiwiaWF0IjoxNzQ5NzIwMzU3fQ.2q5_QyanDTK6blnTInlaYswDenMGWwbAP-Fqg47Aq4E"
 const AddZones = (props) => {
-    const { editData, cancel, zones, editingIndex, changeMode, setZonesPayload, zonesPayload, nameInputRef, drawnItemsRef } = props;
+    const {
+        editData,
+        cancel,
+        zones,
+        editingIndex,
+        changeMode,
+        setZonesPayload,
+        zonesPayload,
+        nameInputRef,
+        drawnItemsRef
+    } = props;
     const polygonCoords = editData?.GEOMETRY?.coordinates?.[0]?.map(([lng, lat]) => [lat, lng]) || [];
     const { rootContext, setRootContext } = useContext(RootContext);
+    const stepFields = [
+        ['name', 'city', 'state'],
+        ['description', 'regionCode'],
+        ['area']
+    ];
+    const [step, setStep] = useState(0);
+    const [errors, setErrors] = useState({});
+    const steps = ["Zone Info", "Details", "Review"];
+    const totalSteps = steps.length;
+    const [isFinalStepComplete, setIsFinalStepComplete] = useState(false);
 
+
+    const validateStep = () => {
+        const currentFields = stepFields[step];
+        const newErrors = {};
+        currentFields.forEach((key) => {
+            const val = zonesPayload?.[key];
+            if (val === undefined || val === null || val === '') {
+                newErrors[key] = 'This field is required';
+            }
+        });
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
     const handleCreate = (layer) => {
         const rawLatLngs = layer.getLatLngs()[0];
         const latlngs = rawLatLngs.map(p => [p.lng, p.lat]);
@@ -135,11 +151,6 @@ const AddZones = (props) => {
         try {
             newPolygon = turf.polygon([closedLatLngs]);
         } catch (err) {
-            // setAlert({
-            //     show: true,
-            //     type: 'error',
-            //     message: "Invalid polygon: " + err.message,
-            // });
             setRootContext((prevContext) => ({
                 ...prevContext,
                 toast: {
@@ -170,11 +181,6 @@ const AddZones = (props) => {
                 turf.booleanContains(newPolygon, existingPolygon) ||
                 turf.booleanContains(existingPolygon, newPolygon)
             ) {
-                // setAlert({
-                //     show: true,
-                //     type: 'warning',
-                //     message: 'This cluster overlaps with an existing cluster.',
-                // });
                 setRootContext((prevContext) => ({
                     ...prevContext,
                     toast: {
@@ -198,14 +204,87 @@ const AddZones = (props) => {
             area: area.toFixed(2),
             latlngs: formattedLatlngs,
         });
-
-        setTimeout(() => {
-            if (nameInputRef.current) nameInputRef.current.focus();
-            const input = document.querySelector("#partitionNameInput");
-            if (input) input.focus();
-        }, 0);
     };
 
+    const next = () => {
+        if (step === 0 && !zonesPayload?.layer) {
+            setRootContext((prevContext) => ({
+                ...prevContext,
+                toast: {
+                    show: true,
+                    dismiss: true,
+                    type: "error",
+                    title: "Missing Zone",
+                    message: "Please create a zone before proceeding.",
+                },
+            }));
+            return;
+        }
+        if (validateStep()) {
+            if (step === totalSteps - 1) {
+                setIsFinalStepComplete(true);
+            } else {
+                setStep(step + 1);
+            }
+        }
+
+    };
+
+    const back = () => {
+        // If on final step and marked as complete, just uncheck it
+        if (step === totalSteps - 1 && isFinalStepComplete) {
+            setIsFinalStepComplete(false);
+        }
+        // Otherwise, go one step back
+        else if (step > 0) {
+            setStep(step - 1);
+            setIsFinalStepComplete(false);
+        }
+    };
+
+    const updateZoneDataFromLayer = useCallback((type, layer) => {
+        const rawLatLngs = layer.getLatLngs()[0];
+        const latlngs = rawLatLngs.map(p => [p.lng, p.lat]);
+        const closedLatLngs = [...latlngs, latlngs[0]];
+        const polygon = turf.polygon([closedLatLngs]);
+        const area = turf.area(polygon) / 1e6;
+        setZonesPayload(prev => ({
+            ...prev,
+            layer,
+            rawLatLngs,
+            area: area.toFixed(2),
+        }));
+    }, []);
+    const states = [
+        'Andhra Pradesh',
+        'Arunachal Pradesh',
+        'Assam',
+        'Bihar',
+        'Chhattisgarh',
+        'Goa',
+        'Gujarat',
+        'Haryana',
+        'Himachal Pradesh',
+        'Jharkhand',
+        'Karnataka',
+        'Kerala',
+        'Madhya Pradesh',
+        'Maharashtra',
+        'Manipur',
+        'Meghalaya',
+        'Mizoram',
+        'Nagaland',
+        'Odisha',
+        'Punjab',
+        'Rajasthan',
+        'Sikkim',
+        'Tamil Nadu',
+        'Telangana',
+        'Tripura',
+        'Uttar Pradesh',
+        'Uttarakhand',
+        'West Bengal'
+    ];
     const latlngs = zonesPayload.rawLatLngs?.map(p => [+p.lng, +p.lat]) || [];
 
     if (latlngs.length > 0) {
@@ -232,53 +311,22 @@ const AddZones = (props) => {
         payload.ID = editData._id
     }
 
-    const onSave = async (id) => {
-        try {
-            fetch(`https://dev.balert.in/api/adminUser/zones`, {
-                method: "POST",
-                headers: {
-                    Accept: "application/json",
-                    "Content-Type": "application/json",
-                    Authorization: `${token}`,
-                },
-                body: JSON.stringify(id ? { "TYPE": "d", "ID": id } : payload)
-            })
-                .then((res) => {
-                    if (res.ok) {
-                        onGetAllZones()
-                        // setAlert({ show: true, type: 'success', message: id ? "Zone Deleted Successfully" : "Zone Created Successfully" });
-
-                        setRootContext((prevContext) => ({
-                            ...prevContext,
-                            toast: {
-                                show: true,
-                                dismiss: true,
-                                type: "success",
-                                title: "Sucess",
-                                message: id ? "Zone Deleted Successfully" : "Zone Created Successfully",
-                            },
-                        }));
-                    } else {
-                        // setAlert({ show: true, type: 'error', message: "Something Went Wrong" });
-                        setRootContext((prevContext) => ({
-                            ...prevContext,
-                            toast: {
-                                show: true,
-                                dismiss: true,
-                                type: "error",
-                                title: "Failed",
-                                message: "Something Went Wrong",
-                            },
-                        }));
-                    }
-                })
-                .catch((err) => { console.log(err); });
-        } catch (err) { console.log(err); }
-
-    };
 
     const handleFormSubmit = (e) => {
         e.preventDefault();
+        if (!zonesPayload?.layer) {
+            setRootContext((prevContext) => ({
+                ...prevContext,
+                toast: {
+                    show: true,
+                    dismiss: true,
+                    type: "error",
+                    title: "Missing Zone",
+                    message: "Please create a zone before submitting.",
+                },
+            }));
+            return;
+        }
         const form = e.target;
         const name = form.name.value;
         const { layer } = zonesPayload;
@@ -324,162 +372,178 @@ const AddZones = (props) => {
             drawnItemsRef.current.addLayer(layer);
 
         }
-        onSave()
+        // onSave()
         setZonesPayload({ name: "", city: "", area: "", layer: null, state: "" });
     };
-
     const drawStartRef = useRef(null);
 
     const handleDrawClick = () => {
         if (drawStartRef.current) drawStartRef.current();
     };
 
-    const updateZoneDataFromLayer = useCallback((type, layer) => {
-        const rawLatLngs = layer.getLatLngs()[0];
-        const latlngs = rawLatLngs.map(p => [p.lng, p.lat]);
-        const closedLatLngs = [...latlngs, latlngs[0]];
-        const polygon = turf.polygon([closedLatLngs]);
-        const area = turf.area(polygon) / 1e6;
-        setZonesPayload(prev => ({
-            ...prev,
-            layer,
-            rawLatLngs,
-            area: area.toFixed(2),
-        }));
-    }, []);
-    const states = [
-        "Andhra Pradesh",
-        "Arunachal Pradesh",
-        "Assam",
-        "Bihar",
-        "Chhattisgarh",
-        "Goa",
-        "Gujarat",
-        "Haryana",
-        "Himachal Pradesh",
-        "Jharkhand",
-        "Karnataka",
-        "Kerala",
-        "Madhya Pradesh",
-        "Maharashtra",
-        "Manipur",
-        "Meghalaya",
-        "Mizoram",
-        "Nagaland",
-        "Odisha",
-        "Punjab",
-        "Rajasthan",
-        "Sikkim",
-        "Tamil Nadu",
-        "Telangana",
-        "Tripura",
-        "Uttar Pradesh",
-        "Uttarakhand",
-        "West Bengal"
-    ];
+    useEffect(() => {
+        if (changeMode === "update") {
+            setStep(steps.length - 1); // Go to last step
+            setIsFinalStepComplete(true); // Mark final step as complete
+        }
+    }, [changeMode]);
 
     return (
-        <div className='p-5 ml-16 mt-16'>
-            <div>
-                <div className="">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-2xl font-semibold text-gray-800">
-                            {changeMode === "update" ? "Edit Zone" : "Add Zone"}
-                        </h2>
-                        {changeMode !== "update" && (
-                            <button
-                                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition text-sm font-medium"
-                                onClick={handleDrawClick}
-                            >
-                                + Create Zone
-                            </button>
-                        )}
+        <div className='p-4 mt-16'>
+            <div className="flex items-center justify-between mb-4">
+                <div className="flex gap-5 place-items-center mb-3 font-semibold">
+                    <ArrowLeftIcon className="h-8 hover:cursor-pointer fill-red-600" onClick={cancel} />
+                    <span className="font-bold text-2xl">{changeMode === "update" ? "Edit Zone" : "Add Zone"}</span>
+                </div>
+                {changeMode !== "update" && (
+                    <button
+                        className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition text-sm font-medium"
+                        onClick={handleDrawClick}
+                    >
+                        + Create Zone
+                    </button>
+                )}
+            </div>
+            <div className='w-full h-[300px] flex flex-col sm:flex-row justify-between gap-5 '>
+                <div className="w-full rounded-md sm:w-1/2">
+                    {/* Progress Bar and Stepper */}
+                    <div className="relative w-full px-4 mb-6">
+                        <div className="flex justify-between relative z-20">
+                            {steps.map((label, index) => {
+                                const isCompleted =
+                                    index < step || (index === step && step === totalSteps - 1 && isFinalStepComplete);
+                                const isActive = index === step && !isCompleted;
+
+                                return (
+                                    <div key={index} className="flex flex-col items-center w-1/5 relative">
+                                        <div
+                                            className={`w-8 h-8 flex items-center justify-center rounded-full border-2 text-sm font-semibold z-10 bg-white transition-colors duration-300 ${isCompleted
+                                                ? "border-green-500 text-white"
+                                                : isActive
+                                                    ? "border-orange-500 text-orange-500"
+                                                    : "border-gray-300 text-gray-400"
+                                                }`}
+                                        >
+                                            {isCompleted ? <CheckIcon className='w-5 h-5 font-semibold text-green-500 fill:green-300' /> : index + 1}
+                                        </div>
+                                        <span
+                                            className={`mt-2 text-xs text-center ${isActive
+                                                ? "text-orange-600 font-medium"
+                                                : isCompleted
+                                                    ? "text-green-600"
+                                                    : "text-gray-500"
+                                                }`}
+                                        >
+                                            {label}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Background Bar */}
+                        <div
+                            className="absolute top-4 h-1 bg-gray-200 z-0 rounded-full"
+                            style={{
+                                left: "10%", // start from center of first step
+                                width: "80%", // span across the space between step centers
+                            }}
+                        />
+                        {/* Progress Bar */}
+                        <div
+                            className="absolute top-4 h-1 z-10 rounded-full transition-all duration-300"
+                            style={{
+                                left: "10%",
+                                width: `${(step / (totalSteps - 1)) * 80}%`, // proportional fill within 80%
+                                backgroundColor:
+                                    step === totalSteps - 1
+                                        ? "#10b981"
+                                        : step === totalSteps - 2
+                                            ? "#f59e0b"
+                                            : "#f97316",
+                            }}
+                        />
                     </div>
 
-                    <form
-                        onSubmit={handleFormSubmit}
-                        className="w-full flex flex-col sm:flex-row gap-5 bg-white p-6 rounded-lg shadow-lg w-full items-center"
-                    >
-                        <Input
-                            title={"Cluster Name"}
-                            type={"text"}
-                            placeholder={"Enter Cluster Name"}
-                            value={zonesPayload.name}
-                            onChange={(e) => setZonesPayload((prev) => ({ ...prev, name: e.target.value }))}
-                            required={true}
-                            ref={nameInputRef}
-                        />
-                        <Input
-                            title={"City Name"}
-                            type={"text"}
-                            placeholder={"Enter City Name"}
-                            value={zonesPayload.city}
-                            onChange={(e) => setZonesPayload((prev) => ({ ...prev, city: e.target.value }))}
-                            required={true}
-                        />
-                        <div>
-                            <ComboBox title={"State"} value={zonesPayload.state} placeholder={"Enter State"} data={states || []} onChange={(e) =>
-                                setZonesPayload((prev) => ({ ...prev, state: e }))} />
+                    {/* Step Content */}
+                    <form onSubmit={handleFormSubmit} className="bg-white p-6 rounded-lg shadow-lg space-y-4">
+                        {step === 0 && (
+                            <>
+                                <Input title="Zone Name" disabled={step === 0 && !zonesPayload?.layer} value={zonesPayload.name} onChange={(e) => setZonesPayload((prev) => ({ ...prev, name: e.target.value }))} required={true} error={errors.name} />
+                                <Input title="City Name" disabled={step === 0 && !zonesPayload?.layer} value={zonesPayload.city} onChange={(e) => setZonesPayload((prev) => ({ ...prev, city: e.target.value }))} required={true} error={errors.city} />
+                                <ComboBox title="State" disabled={step === 0 && !zonesPayload?.layer} value={zonesPayload.state} placeholder="Enter State" data={states || []} onChange={(val) => setZonesPayload((prev) => ({ ...prev, state: val }))} />
+                                {errors.state && <div className="text-red-500 text-xs">{errors.state}</div>}
+                            </>
+                        )}
+
+                        {step === 1 && (
+                            <>
+                                <Input title="Description" value={zonesPayload.description || ''} onChange={(e) => setZonesPayload((prev) => ({ ...prev, description: e.target.value }))} error={errors.description} />
+                                <Input title="Region Code" value={zonesPayload.regionCode || ''} onChange={(e) => setZonesPayload((prev) => ({ ...prev, regionCode: e.target.value }))} error={errors.regionCode} />
+                            </>
+                        )}
+
+                        {step === 2 && (
+                            <div className="space-y-2 text-sm text-gray-700">
+                                <p><strong>Zone:</strong> {zonesPayload?.name}</p>
+                                <p><strong>City:</strong> {zonesPayload?.city}</p>
+                                <p><strong>State:</strong> {zonesPayload?.state}</p>
+                                <p><strong>Description:</strong> {zonesPayload?.description || '-'}</p>
+                                <p><strong>Region Code:</strong> {zonesPayload?.regionCode || '-'}</p>
+                                <p><strong>Area:</strong> {zonesPayload?.area || '-'} sq. km</p>
+                            </div>
+                        )}
+
+                        <div className="flex justify-between pt-4">
+                            <Button onClick={back} disabled={step === 0} type="button" btnType="cancel" title="Back" />
+
+                            {!isFinalStepComplete ? (
+                                <Button onClick={next} type="button" btnType="save" title={`${step === totalSteps - 1 ? "Next" : "Next"}`} />
+                            ) : (
+                                <Button type={"submit"} btnType="save" title="Submit" />
+                            )}
                         </div>
-                        <Input
-                            title={"Area (sq. km)"}
-                            type={"text"}
-                            value={zonesPayload?.area}
-                            required={true}
-                            disabled={true}
-                        />
                     </form>
                 </div>
-                <div className="flex justify-end gap-3 mt-5">
-                    <Button onClick={() => {
-                        if (zonesPayload.layer && drawnItemsRef.current) {
-                            drawnItemsRef.current.removeLayer(zonesPayload.layer);
-                        }
-                        setZonesPayload({ name: "", city: "", area: "", layer: null });
-                        cancel()
-                    }} type={"button"} btnType={"cancel"} title={"Cancel"} />
-                    <Button type={"submit"} btnType={"save"} title={"Save"} />
-                </div>
-            </div>
-
-            <div className='w-full mt-5'>
-                <MapContainer
-                    center={polygonCoords[0] || [17.385, 78.4867]}
-                    zoom={changeMode === "update" ? 15 : 12}
-                    style={{ height: '400px', width: '100%' }}
-                    whenCreated={(map) => (mapRef.current = map)}
-                    dragging={false}
-                    doubleClickZoom={false}
-                    zoomControl={false}
-                    attributionControl={false}
-                >
-                    <TileLayer
-                        attribution='© OpenStreetMap contributors'
-                        url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-                    />
-                    <FeatureGroup>
-                        <DrawControl
-                            onDrawStart={(fn) => (drawStartRef.current = fn)}
-                            onCreate={handleCreate}
-                            onDelete={() => { }}
-                            drawnItemsRef={drawnItemsRef}
-                            onEdit={updateZoneDataFromLayer}
+                <div className='w-full rounded-md sm:w-1/2'>
+                    <MapContainer
+                        center={polygonCoords[0] || [17.385, 78.4867]}
+                        zoom={changeMode === "update" ? 13 : 12}
+                        style={{ height: '400px', width: '100%' }}
+                        whenCreated={(map) => (mapRef.current = map)}
+                        dragging={false}
+                        doubleClickZoom={false}
+                        zoomControl={false}
+                        attributionControl={false}
+                    >
+                        <TileLayer
+                            attribution='© OpenStreetMap contributors'
+                            url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
                         />
-                    </FeatureGroup>
-                    {zones.map((cluster, index) => {
-                        return (
-                            <React.Fragment key={index}>
-                                <Polygon
-                                    positions={cluster.GEOMETRY.coordinates[0].map(([lng, lat]) => [lat, lng])}
+                        <FeatureGroup>
+                            <DrawControl
+                                onDrawStart={(fn) => (drawStartRef.current = fn)}
+                                onCreate={handleCreate}
+                                onDelete={() => { }}
+                                drawnItemsRef={drawnItemsRef}
+                                onEdit={updateZoneDataFromLayer}
+                            />
+                        </FeatureGroup>
+                        {zones.map((zone, index) => {
+                            return (
+                                <React.Fragment key={index}>
+                                    <Polygon
+                                        positions={zone.GEOMETRY.coordinates[0].map(([lng, lat]) => [lat, lng])}
 
-                                />
-                            </React.Fragment>
-                        );
-                    })}
+                                    />
+                                </React.Fragment>
+                            );
+                        })}
 
-                </MapContainer>
-            </div>
-        </div>
+                    </MapContainer>
+                </div>
+            </div >
+        </div >
     );
 };
 

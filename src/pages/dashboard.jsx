@@ -303,7 +303,7 @@ const TempleDashboard = () => {
         }
     }
     return (
-        <div className="text-gray-800 font-sans px-4 sm:px-6 lg:pl-16 py-6 space-y-8 mt-16 ml-4">
+        <div className="text-gray-800 font-sans px-4 sm:px-6 py-6 space-y-8 mt-16">
             {/* Main Section */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Left Section */}
@@ -342,8 +342,8 @@ const TempleDashboard = () => {
 
                     {/* Charts */}
                     <div className="flex flex-col lg:flex-row gap-6">
-                        <div className="bg-white p-4 shadow rounded-xl w-full lg:w-1/2">
-                            <div className="flex justify-between items-center mb-4">
+                        <div className="bg-white shadow rounded-xl w-full lg:w-1/2">
+                            <div className="flex justify-between items-center mb-4 p-4">
                                 <h3 className="text-lg font-semibold">Daily Poojas & Donations</h3>
                                 <Popover className="relative">
                                     <Popover.Button className="w-auto h-7 bg-gray-200 text-gray-500 px-2 rounded flex items-center justify-between text-xs gap-1">

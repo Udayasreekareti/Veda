@@ -1,22 +1,30 @@
-import { useState, useRef, useEffect, useContext } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Button from "../components/common/button";
 import MasterHeader from "../components/common/masterheader";
 import NewPagination from "../components/common/pagination";
 import ZonesDetailsTab from "../components/zones/zonesdetailstab";
 import ZonesList from "../components/zones/zoneslist";
 import AddZones from "../components/zones/addzones";
-import { zones } from "../components/config/data"
-export default function Zones() {
-    const [screen, setScreen] = useState("zone");
+import { zones } from "../components/config/data";
+
+export default function Zones({ mode = "list" }) {
+    const navigate = useNavigate();
+    const params = useParams();
+    const location = useLocation();
+
     const [searchText, setSearchText] = useState("");
     const [debouncedText, setDebouncedText] = useState("");
-    const [changeMode, setChangeMode] = useState("create");
+    const [changeMode, setChangeMode] = useState(mode === "edit" ? "edit" : "create");
     const [editData, setEditData] = useState({});
-    const [Zonedetails, setZoneDetails] = useState("")
-    const [zoness, setZones] = useState(zones || [])
+    const [Zonedetails, setZoneDetails] = useState("");
+    const [zoness, setZones] = useState(zones || []);
     const [pageIndex, setPageIndex] = useState(1);
     const pageLimit = 10;
     const inputRef = useRef();
+    const nameInputRef = useRef(null);
+    const mapRef = useRef();
+    const drawnItemsRef = useRef(new L.FeatureGroup());
     const [zonesPayload, setZonesPayload] = useState({
         name: "",
         city: "",
@@ -24,33 +32,47 @@ export default function Zones() {
         state: ""
     });
     const [editingIndex, setEditingIndex] = useState(null);
-    const nameInputRef = useRef(null);
-    const mapRef = useRef();
-    const drawnItemsRef = useRef(new L.FeatureGroup());
 
-    const SelectMode = (type) => {
-        setChangeMode(type);
-    };
+    const currentScreen = location.pathname.includes("/add") || location.pathname.includes("/edit")
+        ? "addZone"
+        : location.pathname.includes("/details")
+            ? "details"
+            : "zone";
 
     const addForm = () => {
-        setScreen("addZone");
-        SelectMode("create");
+        setChangeMode("create");
+        navigate("/zones/add");
+        setZonesPayload({
+            name: "",
+            city: "",
+            area: "",
+            state: ""
+        })
     };
 
     const editForm = (index, mode) => {
-        setScreen("addZone");
-        handleEdit(index)
+        handleEdit(index);
         setChangeMode(mode);
+        navigate(`/zones/edit/${index}`);
     };
 
     const showDetails = (item) => {
         setZoneDetails(item);
-        setScreen("details");
+        navigate(`/zones/details/${item._id}`);
     };
 
     const cancel = () => {
-        setScreen("zone");
+        // Remove the selected drawing layer (if any)
+        if (zonesPayload?.layer && drawnItemsRef?.current?.hasLayer(zonesPayload.layer)) {
+            drawnItemsRef.current.removeLayer(zonesPayload.layer);
+        }
+
+        // Reset payload
+        setZonesPayload({ name: "", city: "", area: "", layer: null, state: "" });
+
+        // Switch to create mode and navigate
         setChangeMode("create");
+        navigate("/zones");
     };
 
     const searchData = (items, query) => {
@@ -73,14 +95,12 @@ export default function Zones() {
         );
     };
 
-    // debounce effect
     useEffect(() => {
         const delayDebounce = setTimeout(() => {
             setDebouncedText(searchText);
         }, 300);
         return () => clearTimeout(delayDebounce);
     }, [searchText]);
-
 
     const filteredData =
         debouncedText === "" ? zoness : searchData(zoness, debouncedText);
@@ -100,42 +120,34 @@ export default function Zones() {
         const coordinates = GEOMETRY?.coordinates?.[0];
         if (!coordinates) return;
 
-        // Convert [lng, lat] to [lat, lng] for Leaflet
         const latlngs = coordinates.map(([lng, lat]) => ({ lat, lng }));
 
-        // Create a polygon layer for editing
         const polygonLayer = L.polygon(latlngs, {
             color: 'orange',
             weight: 2,
         });
 
-        // Remove any existing layer with the same ID
         drawnItemsRef.current.eachLayer(layer => {
             if (layer.options.clusterId === zoneToEdit._id) {
                 drawnItemsRef.current.removeLayer(layer);
             }
         });
 
-        // Add clusterId for reference and enable editing
         polygonLayer.options.clusterId = zoneToEdit._id;
         polygonLayer.editing.enable();
 
-        // 🔄 Add edit listener for overlap validation
         polygonLayer.on('edit', () => {
             updateZoneDataFromLayer("cluster", polygonLayer);
         });
 
         drawnItemsRef.current.addLayer(polygonLayer);
 
-        // ✅ Auto-zoom using raw coordinates
         const bounds = L.latLngBounds(latlngs);
         if (mapRef.current && bounds.isValid()) {
             const center = bounds.getCenter();
-            mapRef.current.setView(center, 15); // 🔍 fixed zoom level
-            // Alternatively: mapRef.current.fitBounds(bounds, { padding: [20, 20] });
+            mapRef.current.setView(center, 15);
         }
 
-        // Update form state
         setZonesPayload({
             name: zoneToEdit.ZONE_NAME,
             area: zoneToEdit.AREA,
@@ -155,7 +167,6 @@ export default function Zones() {
         const zoneToDelete = zoness[index];
         if (!zoneToDelete) return;
 
-        // Remove layer from map
         if (drawnItemsRef.current) {
             drawnItemsRef.current.eachLayer((layer) => {
                 if (layer.options.clusterId === zoneToDelete._id) {
@@ -168,8 +179,8 @@ export default function Zones() {
     };
 
     return (
-        <div className="h-full mt-20 ml-6 sm:ml-16">
-            {screen === "zone" ? (
+        <div className="h-full mt-20 ml-6">
+            {currentScreen === "zone" ? (
                 <div className="relative px-4">
                     <div className="flex flex-col gap-4 md:flex-row md:justify-between">
                         <MasterHeader
@@ -204,9 +215,8 @@ export default function Zones() {
                             paginationClick={paginationClick}
                         />
                     </>
-
                 </div>
-            ) : screen === "addZone" ? (
+            ) : currentScreen === "addZone" ? (
                 <AddZones
                     editData={changeMode === "create" ? "" : editData}
                     cancel={cancel}
@@ -218,7 +228,7 @@ export default function Zones() {
                     setZonesPayload={setZonesPayload}
                     nameInputRef={nameInputRef}
                 />
-            ) : screen === "details" ? (
+            ) : currentScreen === "details" ? (
                 <ZonesDetailsTab
                     data={Zonedetails}
                     cancel={cancel}

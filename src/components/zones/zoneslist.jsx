@@ -1,65 +1,69 @@
-import { PencilIcon, TrashIcon, EyeIcon } from '@heroicons/react/24/outline';
+import { Pencil, Trash2, Info } from "lucide-react"; // Icon imports
+function StatusBadge({ status }) {
+    const statusMap = {
+        1: { label: "Inactive", color: "bg-red-100 text-red-600" },
+        2: { label: "Active", color: "bg-green-100 text-green-700" },
+        3: { label: "Archived", color: "bg-gray-100 text-gray-500" },
+    };
 
-function ZonesList(props) {
-    const { zones, showDetails, editForm, deleteItem, highlightMatch, debouncedText } = props;
+    const { label, color } = statusMap[status] || {
+        label: "Unknown",
+        color: "bg-yellow-100 text-yellow-600",
+    };
+
     return (
-        <div className="mt-2 bg-white rounded-xl shadow">
-            <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead className="bg-gray-50 text-gray-700">
-                        <tr>
-                            <th className="px-4 py-2 text-left font-medium">Zone Name</th>
-                            <th className="px-4 py-2 text-left font-medium">City</th>
-                            <th className="px-4 py-2 text-left font-medium">State</th>
-                            <th className="px-4 py-2 text-left font-medium">Area (km²)</th>
-                            <th className="px-4 py-2 text-left font-medium">Status</th>
-                            <th className="px-4 py-2 text-right font-medium">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                        {zones.map((zone, index) => (
-                            <tr key={index} className="hover:bg-gray-50">
-                                <td className="px-4 py-3">{highlightMatch(zone.ZONE_NAME, debouncedText)}</td>
-                                <td className="px-4 py-3">{zone.CITY}</td>
-                                <td className="px-4 py-3">{zone.STATE}</td>
-                                <td className="px-4 py-3">{zone.AREA}</td>
-                                <td className="px-4 py-3">
-                                    <span
-                                        className={`px-2 py-1 rounded text-xs font-medium ${zone.STATUS === 1
-                                            ? 'bg-green-100 text-green-600'
-                                            : zone.STATUS === 2
-                                                ? 'bg-blue-100 text-blue-600'
-                                                : 'bg-red-100 text-red-600'
-                                            }`}
-                                    >
-                                        {zone.STATUS === 1
-                                            ? 'Active'
-                                            : zone.STATUS === 2
-                                                ? 'Pending'
-                                                : 'Inactive'}
-                                    </span>
-                                </td>
-                                <td className="px-4 py-3 text-right">
-                                    <button onClick={() => editForm(index, "update")} className="text-blue-600 hover:text-blue-800">
-                                        <PencilIcon className="h-5 w-5 inline" />
-                                    </button>
-                                    <button onClick={() => deleteItem(index)} className="text-red-500 hover:text-red-700">
-                                        <TrashIcon className="h-5 w-5 inline" />
-                                    </button>
-                                    <button
-                                        className="text-gray-600 hover:text-blue-600"
-                                        onClick={() => showDetails(zone)}
-                                    >
-                                        <EyeIcon className="h-5 w-5 inline" />
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${color}`}>
+            {label}
+        </span>
+    );
+}
+function TaskCard({ title, type, date, area, status, onEdit, onDelete, onView, highlightMatch, debouncedText }) {
+    return (
+        <div className="flex justify-between items-center p-4 bg-white rounded-xl shadow-md hover:shadow-lg transition border border-gray-200">
+            <div>
+                <h3 className="text-base font-semibold text-gray-800 mb-1">{highlightMatch(title, debouncedText)}</h3>
+                <p className="text-sm text-gray-500 mb-1">{type}</p>
+                <p className="text-xs text-gray-400">Updated on {new Date(date).toLocaleDateString()}</p>
+            </div>
+
+            <div className="flex flex-col items-end justify-between space-y-2">
+                <p className="text-sm font-semibold text-indigo-600">{area} sq. km</p>
+                <StatusBadge status={status} />
+                <div className="flex gap-2 mt-1">
+                    <button onClick={onView} className="p-1 text-blue-400 hover:text-blue-600" title="Details">
+                        <Info size={16} />
+                    </button>
+                    <button onClick={onEdit} className="p-1 text-yellow-400 hover:text-yellow-600" title="Edit">
+                        <Pencil size={16} />
+                    </button>
+                    <button onClick={onDelete} className="p-1 text-red-400 hover:text-red-600" title="Delete">
+                        <Trash2 size={16} />
+                    </button>
+                </div>
             </div>
         </div>
     );
 }
 
-export default ZonesList;
+export default function ZonesList(props) {
+    const { zones, showDetails, editForm, deleteItem, highlightMatch, debouncedText } = props
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+            {zones.map((zone,index) => (
+                <TaskCard
+                    key={zone._id}
+                    title={zone.ZONE_NAME}
+                    type={`${zone.CITY}, ${zone.STATE}`}
+                    date={zone.UPDATED_ON}
+                    area={zone.AREA}
+                    status={zone.STATUS}
+                    onEdit={() => editForm(index, "update")}
+                    onDelete={() => deleteItem(index)}
+                    onView={() => showDetails(zone)}
+                    highlightMatch={highlightMatch}
+                    debouncedText={debouncedText}
+                />
+            ))}
+        </div>
+    );
+}
