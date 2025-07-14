@@ -13,6 +13,8 @@ import ProtectedRoute from './components/common/protectedroute';
 import { Sidebar } from './components/common/sidebar';
 import Zones from './pages/zones';
 import Clusters from './pages/clusters';
+import Dashboard1 from './components/dashboard1';
+import Dashboard2 from './components/dashboard2';
 
 function App() {
   const context = useContext(RootContext);
@@ -36,6 +38,8 @@ function App() {
 
             {/* protected routes */}
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/dashboard1" element={<ProtectedRoute><Dashboard1 /></ProtectedRoute>} />
+            <Route path="/dashboard2" element={<ProtectedRoute><Dashboard2 /></ProtectedRoute>} />
             <Route path="/pooja-items" element={<ProtectedRoute><PoojaItems /></ProtectedRoute>} />
             <Route path="/staff" element={<ProtectedRoute><Staff /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />

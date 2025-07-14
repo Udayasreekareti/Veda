@@ -8,6 +8,9 @@ import ZonesList from "../components/zones/zoneslist";
 import AddZones from "../components/zones/addzones";
 import { zones } from "../components/config/data";
 import ComboBox from "../components/common/combobox";
+import ZonesList1 from "../components/zones/zonelist1";
+import ZonesList2 from "../components/zones/zonelist2";
+import ZonesList3 from "../components/zones/zoneslist3";
 
 export default function Zones({ mode = "list" }) {
     const navigate = useNavigate();
@@ -76,12 +79,6 @@ export default function Zones({ mode = "list" }) {
         // Switch to create mode and navigate
         setChangeMode("create");
         navigate("/zones");
-    };
-
-    const searchData = (items, query) => {
-        return items.filter((itm) =>
-            itm?.ZONE_NAME?.toLowerCase().includes(query.toLowerCase())
-        );
     };
 
     const highlightMatch = (text, query) => {
@@ -250,14 +247,50 @@ export default function Zones({ mode = "list" }) {
                         </div>
                     </div>
                     <>
-                        <ZonesList
-                            zones={currentData}
-                            editForm={editForm}
-                            deleteItem={deleteItem}
-                            highlightMatch={highlightMatch}
-                            debouncedText={debouncedText}
-                            showDetails={showDetails}
-                        />
+                        <div className="mt-10">
+                            <p className="font-bold text-2xl text-center">List 1</p>
+                            <ZonesList
+                                zones={currentData}
+                                editForm={editForm}
+                                deleteItem={deleteItem}
+                                highlightMatch={highlightMatch}
+                                debouncedText={debouncedText}
+                                showDetails={showDetails}
+                            />
+                        </div>
+                        <div className="my-10">
+                            <p className="font-bold text-2xl text-center">List 2</p>
+                            <ZonesList1
+                                zones={currentData}
+                                editForm={editForm}
+                                deleteItem={deleteItem}
+                                highlightMatch={highlightMatch}
+                                debouncedText={debouncedText}
+                                showDetails={showDetails}
+                            />
+                        </div>
+                        <div className="mt-10">
+                            <p className="font-bold text-2xl text-center">List 3</p>
+                            <ZonesList2
+                                zones={currentData}
+                                editForm={editForm}
+                                deleteItem={deleteItem}
+                                highlightMatch={highlightMatch}
+                                debouncedText={debouncedText}
+                                showDetails={showDetails}
+                            />
+                        </div>
+                        <div className="mt-10">
+                            <p className="font-bold text-2xl text-center">List 4</p>
+                            <ZonesList3
+                                zones={currentData}
+                                editForm={editForm}
+                                deleteItem={deleteItem}
+                                highlightMatch={highlightMatch}
+                                debouncedText={debouncedText}
+                                showDetails={showDetails}
+                            />
+                        </div>
                         <NewPagination
                             containerstyle={"w-full fixed bottom-0"}
                             totalRecords={filteredData?.length}
