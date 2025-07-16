@@ -592,7 +592,7 @@
 // export default AddPartitions;
 // !---------------------------------------------------------------
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -646,7 +646,7 @@ const DrawControl = ({ onDrawStart, onCreate, onEdit, drawnItemsRef }) => {
     map.on(L.Draw.Event.CREATED, handleCreated);
     map.on(L.Draw.Event.EDITED, handleEdited);
 
-    onDrawStart((options = {}) => {
+    onDrawStart?.((options = {}) => {
       const drawPolygon = new L.Draw.Polygon(map, {
         shapeOptions: { color: "#10B981", weight: 2, ...options },
       });
@@ -677,38 +677,7 @@ const AddPartitions = ({
   onSave,
 }) => {
   const mapRef = useRef();
-
-  useEffect(() => {
-    if (changeMode === "update" && editData?.GEOMETRY) {
-      const coords = editData.GEOMETRY.coordinates?.[0] || [];
-      const latlngs = coords.map(([lng, lat]) => ({ lat, lng }));
-
-      const polygon = L.polygon(latlngs, { color: "#10B981", weight: 2 });
-      polygon.options.partitionId = editData._id;
-
-      setTimeout(() => {
-        if (drawnItemsRef.current) {
-          drawnItemsRef.current.clearLayers();
-          drawnItemsRef.current.addLayer(polygon);
-
-          if (polygon.editing?.enable) {
-            polygon.editing.enable();
-          }
-        }
-      }, 300);
-
-      setNewPartitionData({
-        _id: editData._id,
-        name: editData.PARTITION_NAME,
-        city: editData.CITY,
-        state: editData.STATE,
-        area: editData.AREA,
-        layer: polygon,
-        latlngs,
-        fromCluster: editData.FROM_CLUSTER,
-      });
-    }
-  }, [editData, changeMode]);
+  const isPreview = changeMode === "preview";
 
   const handleCreate = (layer) => {
     const latlngs = layer.getLatLngs()[0];
@@ -725,6 +694,7 @@ const AddPartitions = ({
       area,
       layer,
       latlngs: formattedLatlngs,
+      fromCluster: editData?._id,
     }));
   };
 
@@ -735,7 +705,6 @@ const AddPartitions = ({
 
     const polygon = turf.polygon([coords]);
     const area = (turf.area(polygon) / 1e6).toFixed(2);
-
     const formattedLatlngs = latlngs.map((p) => ({ lat: p.lat, lng: p.lng }));
 
     setNewPartitionData((prev) => ({
@@ -747,97 +716,79 @@ const AddPartitions = ({
   };
 
   const handleSubmit = (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  let finalLatlngs = [];
+    if (drawnItemsRef.current && drawnItemsRef.current.getLayers().length > 0) {
+      const editedLayer = drawnItemsRef.current.getLayers()[0];
+      const latlngs = editedLayer.getLatLngs()[0];
 
-  if (drawnItemsRef.current && drawnItemsRef.current.getLayers().length > 0) {
-    const editedLayer = drawnItemsRef.current.getLayers()[0];
-    const latlngs = editedLayer.getLatLngs()[0];
+      const finalLatlngs = latlngs.map((p) => ({ lat: p.lat, lng: p.lng }));
+      const coords = finalLatlngs.map((p) => [p.lng, p.lat]);
+      coords.push(coords[0]);
 
-    finalLatlngs = latlngs.map((p) => ({ lat: p.lat, lng: p.lng }));
+      const polygon = turf.polygon([coords]);
+      const area = (turf.area(polygon) / 1e6).toFixed(2);
+      const id = newPartitionData._id || Date.now().toString();
 
-    const coords = finalLatlngs.map((p) => [p.lng, p.lat]);
-    coords.push(coords[0]); // close polygon
+      const newPartition = {
+        _id: id,
+        PARTITION_NAME: newPartitionData.name,
+        CITY: newPartitionData.city,
+        STATE: newPartitionData.state,
+        AREA: area,
+        FROM_CLUSTER: editData?._id,
+        GEOMETRY: {
+          type: "Polygon",
+          coordinates: [coords],
+        },
+      };
 
-    const polygon = turf.polygon([coords]);
-    const area = (turf.area(polygon) / 1e6).toFixed(2); // in sq km
-
-    const id = newPartitionData._id || Date.now().toString();
-
-    const newPartition = {
-      _id: id,
-      PARTITION_NAME: newPartitionData.name,
-      CITY: newPartitionData.city,
-      STATE: newPartitionData.state,
-      AREA: area,
-      FROM_CLUSTER: newPartitionData.fromCluster,
-      GEOMETRY: {
-        type: "Polygon",
-        coordinates: [coords],
-      },
-    };
-
-    onSave(newPartition);
-    setNewPartitionData({});
-    cancel();
-  } else {
-    alert("Please draw or edit a polygon before saving.");
-  }
-};
-
-  const handleDrawClick = () => drawStartRef.current?.();
+      onSave(newPartition);
+      setNewPartitionData({});
+      cancel();
+    } else {
+      alert("Please draw or edit a polygon before saving.");
+    }
+  };
 
   return (
     <div className="w-full h-screen flex flex-col bg-gray-50">
       <div className="bg-white px-6 py-4 shadow z-10">
         <div className="flex gap-5 items-center mb-3 font-semibold">
-          <ArrowLeftIcon
-            className="h-8 text-red-600 cursor-pointer"
-            onClick={cancel}
-          />
+          <ArrowLeftIcon className="h-8 text-red-600 cursor-pointer" onClick={cancel} />
           <h2 className="text-xl">
-            {changeMode === "update" ? "Edit Partition" : "Add Partition"}
+            {changeMode === "update"
+              ? "Edit Partition"
+              : isPreview
+              ? "Preview All Polygons"
+              : `Add Partition to: ${editData?.CLUSTER_NAME || ""}`}
           </h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-wrap gap-4 items-end">
-          <Input
-            title="Partition Name"
-            value={newPartitionData.name || ""}
-            onChange={(e) =>
-              setNewPartitionData({ ...newPartitionData, name: e.target.value })
-            }
-          />
-          <Input
-            title="City"
-            value={newPartitionData.city || ""}
-            onChange={(e) =>
-              setNewPartitionData({ ...newPartitionData, city: e.target.value })
-            }
-          />
-          <ComboBox
-            title="State"
-            data={states}
-            value={newPartitionData.state || ""}
-            onChange={(val) =>
-              setNewPartitionData({ ...newPartitionData, state: val })
-            }
-          />
-          <Input
-            title="Area (sq. km)"
-            value={newPartitionData.area || ""}
-            disabled
-          />
-          <Button
-            title="Draw"
-            type="button"
-            btnType="secondary"
-            onClick={handleDrawClick}
-          />
-          <Button title="Save" type="submit" btnType="save" />
-          <Button title="Cancel" type="button" btnType="cancel" onClick={cancel} />
-        </form>
+        {!isPreview && (
+          <form onSubmit={handleSubmit} className="flex flex-wrap gap-4 items-end">
+            <Input
+              title="Partition Name"
+              value={newPartitionData.name || ""}
+              onChange={(e) => setNewPartitionData({ ...newPartitionData, name: e.target.value })}
+            />
+            <Input
+              title="City"
+              value={newPartitionData.city || ""}
+              onChange={(e) => setNewPartitionData({ ...newPartitionData, city: e.target.value })}
+            />
+            <ComboBox
+              title="State"
+              data={states}
+              value={newPartitionData.state || ""}
+              onChange={(val) => setNewPartitionData({ ...newPartitionData, state: val })}
+            />
+            <Input title="Area (sq. km)" value={newPartitionData.area || ""} disabled />
+            <Button title="Draw" type="button" btnType="secondary" onClick={() => drawStartRef.current?.()} />
+            <Button title="Save" type="submit" btnType="save" />
+            <Button title="Cancel" type="button" btnType="cancel" onClick={cancel} />
+          </form>
+        )}
       </div>
 
       <div className="flex-1">
@@ -857,42 +808,42 @@ const AddPartitions = ({
 
           <FeatureGroup
             ref={(ref) => {
-              if (ref?.leafletElement) {
-                drawnItemsRef.current = ref.leafletElement;
-              } else if (ref) {
-                drawnItemsRef.current = ref;
-              }
+              drawnItemsRef.current = ref?.leafletElement || ref;
             }}
           >
-            <DrawControl
-              onDrawStart={(fn) => (drawStartRef.current = fn)}
-              onCreate={handleCreate}
-              onEdit={handleEdit}
-              drawnItemsRef={drawnItemsRef}
-            />
+            {!isPreview && (
+              <DrawControl
+                onDrawStart={(fn) => (drawStartRef.current = fn)}
+                onCreate={handleCreate}
+                onEdit={handleEdit}
+                drawnItemsRef={drawnItemsRef}
+              />
+            )}
           </FeatureGroup>
 
-          {/* {clusters.map((cluster) => {
-            const coords = cluster?.GEOMETRY?.coordinates?.[0];
-            if (!coords) return null;
-            const latlngs = coords.map(([lng, lat]) => [lat, lng]);
-            return (
-              <Polygon
-                key={cluster._id}
-                positions={latlngs}
-                pathOptions={{ color: "#EF4444", fillOpacity: 0.1 }}
-              />
-            );
-          })} */}
-          {editData?.GEOMETRY?.coordinates?.[0] && (
-  <Polygon
-    positions={editData.GEOMETRY.coordinates[0].map(([lng, lat]) => [lat, lng])}
-    pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
-  />
-)}
+          {/* ✅ Cluster rendering */}
+          {isPreview
+            ? clusters.map((cluster) => {
+                const coords = cluster?.GEOMETRY?.coordinates?.[0];
+                if (!coords) return null;
+                const latlngs = coords.map(([lng, lat]) => [lat, lng]);
+                return (
+                  <Polygon
+                    key={cluster._id}
+                    positions={latlngs}
+                    pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
+                  />
+                );
+              })
+            : editData?.GEOMETRY?.coordinates?.[0] && (
+                <Polygon
+                  positions={editData.GEOMETRY.coordinates[0].map(([lng, lat]) => [lat, lng])}
+                  pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
+                />
+              )}
 
-
-          {/* {partitions.map((part) => {
+          {/* ✅ Partition rendering */}
+          {(isPreview ? partitions : partitions.filter((p) => p.FROM_CLUSTER === editData?._id)).map((part) => {
             const coords = part?.GEOMETRY?.coordinates?.[0];
             if (!coords) return null;
             const latlngs = coords.map(([lng, lat]) => [lat, lng]);
@@ -903,21 +854,7 @@ const AddPartitions = ({
                 pathOptions={{ color: "#10B981", fillOpacity: 0.2 }}
               />
             );
-          })} */}
-
-         {partitions.map((part) => {
-  const coords = part?.GEOMETRY?.coordinates?.[0];
-  if (!coords) return null;
-  const latlngs = coords.map(([lng, lat]) => [lat, lng]);
-  return (
-    <Polygon
-      key={part._id}
-      positions={latlngs}
-      pathOptions={{ color: "#10B981", fillOpacity: 0.2 }}
-    />
-  );
-})}
-
+          })}
         </MapContainer>
       </div>
     </div>
