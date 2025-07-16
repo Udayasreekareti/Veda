@@ -18,7 +18,7 @@ import Dashboard2 from './components/dashboard2';
 
 function App() {
   const context = useContext(RootContext);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [rootContext, setRootContext] = useState({ ...context, sidebarOpen });
 
   useEffect(() => {
@@ -30,7 +30,11 @@ function App() {
       <div className="bg-white min-h-screen flex">
         <NavBar />
         {rootContext.authenticated && <Sidebar />}
-        <div className={`transition-all duration-300 flex-1 ${sidebarOpen ? 'ml-36' : 'ml-16'}`}>
+        <div
+  className={`transition-all duration-300 flex-1`}
+  style={{ marginLeft: window.innerWidth >= 640 ? (sidebarOpen ? '11rem' : '4rem') : '0' }}
+>
+
           <Routes>
             {/* public routes */}
             <Route path="/login" element={<Login />} />

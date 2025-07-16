@@ -634,61 +634,86 @@ const handlePreviewAll = () => {
     const timeout = setTimeout(() => setDebouncedText(searchText), 300);
     return () => clearTimeout(timeout);
   }, [searchText]);
+const [cityFilter, setCityFilter] = useState("");
+const [stateFilter, setStateFilter] = useState("");
+  const filteredData = clusters.filter((c) => {
+  const matchesSearch = c.CLUSTER_NAME?.toLowerCase().includes(debouncedText.toLowerCase());
+  const matchesCity = cityFilter ? c.CITY === cityFilter : true;
+  const matchesState = stateFilter ? c.STATE === stateFilter : true;
+  return matchesSearch && matchesCity && matchesState;
+});
 
-  const filteredData = clusters.filter((c) =>
-    c.CLUSTER_NAME?.toLowerCase().includes(debouncedText.toLowerCase())
-  );
   const currentData = filteredData.slice(
     (pageIndex - 1) * pageLimit,
     pageIndex * pageLimit
   );
 
+
   return (
     <div className="h-full mt-20 sm:ml-8 px-4">
       {screen === "cluster" ? (
         <>
-          <div className="flex justify-between mb-4">
-            <MasterHeader
-              title="Cluster"
-              inputRef={inputRef}
-              searchText={searchText}
-              setSearchText={setSearchText}
-            />
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                btnType="primary"
-                title="Preview Polygons"
-                onClick={() => {
-                  setEditData(null);
-                  setChangeMode("preview");
-                  setScreen("addPartitions");
-                }}
-              />
-              {/* <Button
-  type="button"
-  title="Reset All"
-  btnType="danger"
-  onClick={() => {
-    localStorage.removeItem("previewPolygons");
-    localStorage.removeItem("offlineClusters");
-    localStorage.removeItem("offlinePartitions");
-    localStorage.removeItem("editPolygon");
-    window.location.reload();
-  }}
-/> */}
+         <div className="mb-4">
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 
-              <Button
-                type="button"
-                btnType="save"
-                title="Add Cluster"
-                onClick={() => {
-                  setChangeMode("create");
-                  setScreen("addCluster");
-                }}
-              />
-            </div>
-          </div>
+    <div className="flex flex-col sm:flex-row sm:items-center gap-4 ">
+      <MasterHeader
+        title="Cluster"
+        inputRef={inputRef}
+        searchText={searchText}
+        setSearchText={setSearchText}
+      />
+
+      <div className="flex flex-wrap gap-3">
+        <select
+          className="border border-gray-300 rounded px-3 py-1 text-sm"
+          value={cityFilter}
+          onChange={(e) => setCityFilter(e.target.value)}
+        >
+          <option value="">All Cities</option>
+          {[...new Set(clusters.map((c) => c.CITY))].map((city) => (
+            <option key={city} value={city}>
+              {city}
+            </option>
+          ))}
+        </select>
+        <select
+          className="border border-gray-300 rounded px-3 py-1 text-sm"
+          value={stateFilter}
+          onChange={(e) => setStateFilter(e.target.value)}
+        >
+          <option value="">All States</option>
+          {[...new Set(clusters.map((c) => c.STATE))].map((state) => (
+            <option key={state} value={state}>
+              {state}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+    <div className="flex gap-2">
+      <Button
+        type="button"
+        btnType="primary"
+        title="Preview Polygons"
+        onClick={() => {
+          setEditData(null);
+          setChangeMode("preview");
+          setScreen("addPartitions");
+        }}
+      />
+      <Button
+        type="button"
+        btnType="save"
+        title="Add Cluster"
+        onClick={() => {
+          setChangeMode("create");
+          setScreen("addCluster");
+        }}
+      />
+    </div>
+  </div>
+</div>
 
           <ClusterList
             clusters={currentData}
@@ -703,6 +728,7 @@ const handlePreviewAll = () => {
               setClusterDetails(data);
               setScreen("details");
             }}
+
             addPartForm={(cluster) => {
               setEditData(cluster);
               setNewPartitionData({
@@ -754,8 +780,14 @@ const handlePreviewAll = () => {
           onSave={handlePartitionSave}
         />
       ) : screen === "details" ? (
-        <ClusterDetailsTab data={clusterdetails} cancel={cancel} />
-      ) : null}
+  <ClusterDetailsTab
+    data={clusterdetails}
+    cancel={cancel}
+    clusters={clusters}
+    partitions={partitions}
+  />
+) : null
+}
     </div>
   );
 } 

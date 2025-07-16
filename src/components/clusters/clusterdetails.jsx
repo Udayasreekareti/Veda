@@ -47,98 +47,113 @@ const FitPolygon = ({ coordinates }) => {
   return null;
 };
 
-export default function ClusterDetails({ data }) {
+export default function ClusterDetails({ data, partitions = [], clusters = [] }) {
   const [showCoords, setShowCoords] = useState(false);
 
+  const isPartition = !!data?.PARTITION_NAME;
   const polygonCoords = data?.GEOMETRY?.coordinates?.[0]?.map(([lng, lat]) => [lat, lng]) || [];
 
-  const statusMap = {
-    1: "Inactive",
-    2: "Active",
-    3: "Deleted",
-  };
+  const parentCluster = isPartition
+    ? clusters.find((c) => c._id === data.FROM_CLUSTER)
+    : null;
+
+  const relatedPartitions = !isPartition
+    ? partitions.filter((p) => p.FROM_CLUSTER === data._id)
+    : [];
 
   return (
-    <div className="bg-white w-full rounded-xl p-4 space-y-6 relative border border-gray-200">
-      <div className="flex flex-col lg:flex-row justify-between gap-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm w-[70%]">
-          <div>
-            <p className="text-gray-500">City</p>
-            <p className="font-medium text-gray-900">{data.CITY}</p>
-          </div>
-          <div>
-            <p className="text-gray-500">State</p>
-            <p className="font-medium text-gray-900">{data.STATE}</p>
-          </div>
-          <div>
-            <p className="text-gray-500">Area</p>
-            <p className="font-medium text-gray-900">{data.AREA} km²</p>
-          </div>
-          <div>
-            <p className="text-gray-500">Cluster Type</p>
-            <p className="font-medium text-gray-900">{data.CLUSTER_TYPE || data.data_TYPE}</p>
-          </div>
-          <div>
-            <p className="text-gray-500">Status</p>
-            <p className="font-medium text-gray-900">{statusMap[data.STATUS] || "Unknown"}</p>
-          </div>
-          <div>
-            <p className="text-gray-500">Created On</p>
-            <p className="font-medium text-gray-900">{new Date(data.CREATED_ON).toLocaleString()}</p>
-          </div>
-          <div>
-            <p className="text-gray-500">Updated On</p>
-            <p className="font-medium text-gray-900">{new Date(data.UPDATED_ON).toLocaleString()}</p>
+    <div className="bg-white w-full rounded-xl p-6 space-y-6 border border-gray-200 shadow">
+      {/* Info Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="col-span-2 space-y-4 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {isPartition ? (
+              <>
+                <Detail label="Partition Name" value={data.PARTITION_NAME} />
+                <Detail label="Parent Cluster" value={parentCluster?.CLUSTER_NAME || "N/A"} />
+              </>
+            ) : (
+              <Detail label="Cluster Name" value={data.CLUSTER_NAME} />
+            )}
+            <Detail label="City" value={data.CITY} />
+            <Detail label="State" value={data.STATE} />
+            <Detail label="Area" value={`${data.AREA} km²`} />
           </div>
         </div>
 
-        <div className="w-[25%] border-l pl-5 border-gray-100">
-          <p className="text-gray-700 font-semibold mb-2">Cluster Preview Map:</p>
-          <div className="h-64 w-[100%] rounded-lg overflow-hidden border border-gray-200">
-            <MapContainer
-              style={{ height: "100%", width: "100%" }}
-              center={polygonCoords[0] || [17.385, 78.4867]}
-              zoom={12}
-              scrollWheelZoom={false}
-              dragging={false}
-              doubleClickZoom={false}
-              zoomControl={false}
-              attributionControl={false}
-            >
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution="© OpenStreetMap contributors"
-              />
-              <Polygon
-                positions={polygonCoords}
-                pathOptions={{ color: "#1D4ED8", weight: 2 }}
-              />
-              <FitPolygon coordinates={polygonCoords} />
-            </MapContainer>
-          </div>
+        {/* Map Section */}
+        <div className="rounded-md overflow-hidden border border-gray-300 shadow-sm">
+          <MapContainer
+            style={{ height: "250px", width: "100%" }}
+            center={polygonCoords[0] || [17.385, 78.4867]}
+            zoom={12}
+            scrollWheelZoom={false}
+            dragging={false}
+            doubleClickZoom={false}
+            zoomControl={false}
+            attributionControl={false}
+          >
+            <TileLayer
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution="© OpenStreetMap contributors"
+            />
+            <Polygon
+              positions={polygonCoords}
+              pathOptions={{ color: isPartition ? "#10B981" : "#1D4ED8", weight: 2 }}
+            />
+            <FitPolygon coordinates={polygonCoords} />
+          </MapContainer>
         </div>
       </div>
 
-      <div className="border-t border-gray-200 pt-4">
-        <div className="flex items-center justify-between cursor-pointer" onClick={() => setShowCoords(!showCoords)}>
-          <p className="text-gray-600 font-semibold">Coordinates ({polygonCoords.length})</p>
+      {/* Coordinates Toggle */}
+      <div className="border-t pt-4">
+        <div
+          className="flex items-center justify-between cursor-pointer"
+          onClick={() => setShowCoords(!showCoords)}
+        >
+          <p className="text-gray-700 font-semibold">Coordinates ({polygonCoords.length})</p>
           <button className="text-sm text-blue-600 hover:underline">
             {showCoords ? "Hide" : "Show"}
           </button>
         </div>
 
         {showCoords && (
-          <div className="mt-3 max-h-60 overflow-y-auto border border-gray-100 rounded-md bg-gray-50 p-3 text-xs text-gray-700 space-y-1">
+          <div className="mt-3 max-h-60 overflow-y-auto border rounded-md bg-gray-50 p-3 text-xs text-gray-700 space-y-1">
             {polygonCoords.map(([lat, lng], index) => (
-              <div key={index} className="flex items-center justify-between gap-2 group">
-                <span>
-                  {index + 1}: <span className="text-blue-700">{lng}</span>, <span className="text-blue-700">{lat}</span>
-                </span>
+              <div key={index}>
+                {index + 1}: <span className="text-blue-700">{lng}</span>,{" "}
+                <span className="text-blue-700">{lat}</span>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Partition List */}
+      {!isPartition && (
+        <div className="mt-6">
+          <h3 className="font-semibold text-gray-800 mb-2">Partitions in this Cluster:</h3>
+          {relatedPartitions.length === 0 ? (
+            <p className="text-sm italic text-gray-500">No partitions available.</p>
+          ) : (
+            <ul className="text-sm text-gray-700 list-disc pl-5 space-y-1">
+              {relatedPartitions.map((p, idx) => (
+                <li key={p._id}>
+                  {p.PARTITION_NAME} ({p.CITY}, {p.STATE}) — {p.AREA} km²
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }
+
+const Detail = ({ label, value }) => (
+  <div>
+    <p className="text-gray-500">{label}</p>
+    <p className="font-medium text-gray-900">{value}</p>
+  </div>
+);
