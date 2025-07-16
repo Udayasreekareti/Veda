@@ -832,8 +832,10 @@ useEffect(() => {
 }, [isPreview]);
 
   return (
-    <div className="w-full h-screen flex flex-col bg-gray-50">
-      <div className="bg-white px-6 py-4 shadow z-10">
+    // <div className="w-full h-screen flex flex-col bg-gray-50">
+    <div className="w-full h-screen relative bg-gray-50">
+      {/* <div className="bg-white px-6 py-4 shadow z-10"> */}
+      <div className="absolute top-0 left-0 right-0 z-[999] bg-white px-6 py-4 shadow">
         <div className="flex gap-5 items-center mb-3 font-semibold">
           <ArrowLeftIcon className="h-8 text-red-600 cursor-pointer" onClick={cancel} />
           <h2 className="text-xl">
@@ -871,7 +873,7 @@ useEffect(() => {
         )}
       </div>
 
-      <div className="flex-1">
+      <div className="absolute top-0 left-0 right-0 bottom-0 z-0">
         <MapContainer
             key={isPreview ? "preview" : "edit"} 
             center={[17.3871, 78.49167]}
