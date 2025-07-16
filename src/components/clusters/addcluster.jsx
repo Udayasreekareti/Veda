@@ -1230,18 +1230,17 @@ const AddClusters = ({
           </FeatureGroup>
 
           {clusters.map((cluster) => {
-            const coords = cluster?.GEOMETRY?.coordinates?.[0];
-            if (!coords) return null;
-
-            const latlngs = coords.map(([lng, lat]) => [lat, lng]);
-            return (
-              <Polygon
-                key={cluster._id}
-                positions={latlngs}
-                pathOptions={{ color: "#EF4444", fillOpacity: 0.1 }}
-              />
-            );
-          })}
+  const coords = cluster?.GEOMETRY?.coordinates?.[0];
+  if (!coords) return null;
+  const latlngs = coords.map(([lng, lat]) => [lat, lng]);
+  return (
+    <Polygon
+      key={cluster._id}
+      positions={latlngs}
+      pathOptions={{ color: "#EF4444", fillOpacity: 0.1 }}
+    />
+  );
+})}
         </MapContainer>
       </div>
     </div>

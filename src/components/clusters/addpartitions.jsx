@@ -872,7 +872,7 @@ const AddPartitions = ({
             />
           </FeatureGroup>
 
-          {clusters.map((cluster) => {
+          {/* {clusters.map((cluster) => {
             const coords = cluster?.GEOMETRY?.coordinates?.[0];
             if (!coords) return null;
             const latlngs = coords.map(([lng, lat]) => [lat, lng]);
@@ -883,9 +883,16 @@ const AddPartitions = ({
                 pathOptions={{ color: "#EF4444", fillOpacity: 0.1 }}
               />
             );
-          })}
+          })} */}
+          {editData?.GEOMETRY?.coordinates?.[0] && (
+  <Polygon
+    positions={editData.GEOMETRY.coordinates[0].map(([lng, lat]) => [lat, lng])}
+    pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
+  />
+)}
 
-          {partitions.map((part) => {
+
+          {/* {partitions.map((part) => {
             const coords = part?.GEOMETRY?.coordinates?.[0];
             if (!coords) return null;
             const latlngs = coords.map(([lng, lat]) => [lat, lng]);
@@ -896,7 +903,21 @@ const AddPartitions = ({
                 pathOptions={{ color: "#10B981", fillOpacity: 0.2 }}
               />
             );
-          })}
+          })} */}
+
+         {partitions.map((part) => {
+  const coords = part?.GEOMETRY?.coordinates?.[0];
+  if (!coords) return null;
+  const latlngs = coords.map(([lng, lat]) => [lat, lng]);
+  return (
+    <Polygon
+      key={part._id}
+      positions={latlngs}
+      pathOptions={{ color: "#10B981", fillOpacity: 0.2 }}
+    />
+  );
+})}
+
         </MapContainer>
       </div>
     </div>

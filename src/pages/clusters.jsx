@@ -592,12 +592,16 @@ export default function Cluster() {
               setSearchText={setSearchText}
             />
             <div className="flex gap-2">
-              {/* <Button
+              <Button
                 type="button"
                 btnType="primary"
                 title="Preview Polygons"
-                onClick={handlePreviewAll}
-              /> */}
+                onClick={() => {
+                  setEditData(null);
+                  setChangeMode("preview");
+                  setScreen("addPartitions");
+                }}
+              />
               <Button
                 type="button"
                 btnType="save"
@@ -624,6 +628,7 @@ export default function Cluster() {
               setScreen("details");
             }}
             addPartForm={(cluster) => {
+              setEditData(cluster);
               setNewPartitionData({
                 name: "",
                 city: "",
