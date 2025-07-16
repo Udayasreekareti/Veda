@@ -679,6 +679,37 @@ const AddPartitions = ({
   const mapRef = useRef();
   const isPreview = changeMode === "preview";
 
+  useEffect(() => {
+    if (changeMode === "update" && editData?.GEOMETRY) {
+      const coords = editData.GEOMETRY.coordinates?.[0] || [];
+      const latlngs = coords.map(([lng, lat]) => ({ lat, lng }));
+
+      const polygon = L.polygon(latlngs, { color: "#F59E0B", weight: 3 });
+      polygon.options.partitionId = editData._id;
+
+      setTimeout(() => {
+        if (drawnItemsRef.current) {
+          drawnItemsRef.current.clearLayers();
+          drawnItemsRef.current.addLayer(polygon);
+          if (polygon.editing?.enable) {
+            polygon.editing.enable();
+          }
+        }
+      }, 300);
+
+      setNewPartitionData({
+        _id: editData._id,
+        name: editData.PARTITION_NAME,
+        city: editData.CITY,
+        state: editData.STATE,
+        area: editData.AREA,
+        layer: polygon,
+        latlngs,
+        fromCluster: editData.FROM_CLUSTER,
+      });
+    }
+  }, [changeMode, editData, setNewPartitionData]);
+
   const handleCreate = (layer) => {
     const latlngs = layer.getLatLngs()[0];
     const coords = latlngs.map((p) => [p.lng, p.lat]);
@@ -694,7 +725,8 @@ const AddPartitions = ({
       area,
       layer,
       latlngs: formattedLatlngs,
-      fromCluster: editData?._id,
+      // fromCluster: editData?._id,
+      fromCluster: editData?.FROM_CLUSTER || editData?._id,
     }));
   };
 
@@ -706,6 +738,27 @@ const AddPartitions = ({
     const polygon = turf.polygon([coords]);
     const area = (turf.area(polygon) / 1e6).toFixed(2);
     const formattedLatlngs = latlngs.map((p) => ({ lat: p.lat, lng: p.lng }));
+
+    // Overlap check
+    const siblingPartitions = partitions.filter(
+      (p) => p.FROM_CLUSTER === editData?.FROM_CLUSTER && p._id !== editData?._id
+    );
+
+    const overlaps = siblingPartitions.some((sibling) => {
+      const siblingCoords = sibling.GEOMETRY?.coordinates?.[0];
+      if (!siblingCoords) return false;
+      const siblingPoly = turf.polygon([siblingCoords]);
+      return (
+        turf.booleanOverlap(polygon, siblingPoly) ||
+        turf.booleanContains(siblingPoly, polygon) ||
+        turf.booleanContains(polygon, siblingPoly)
+      );
+    });
+
+    if (overlaps) {
+      alert("Edited partition overlaps with a sibling. Please adjust the shape.");
+      return;
+    }
 
     setNewPartitionData((prev) => ({
       ...prev,
@@ -721,13 +774,33 @@ const AddPartitions = ({
     if (drawnItemsRef.current && drawnItemsRef.current.getLayers().length > 0) {
       const editedLayer = drawnItemsRef.current.getLayers()[0];
       const latlngs = editedLayer.getLatLngs()[0];
-
       const finalLatlngs = latlngs.map((p) => ({ lat: p.lat, lng: p.lng }));
       const coords = finalLatlngs.map((p) => [p.lng, p.lat]);
       coords.push(coords[0]);
 
-      const polygon = turf.polygon([coords]);
-      const area = (turf.area(polygon) / 1e6).toFixed(2);
+      const newPoly = turf.polygon([coords]);
+
+      const siblingPartitions = partitions.filter(
+        (p) => p.FROM_CLUSTER === editData?._id && p._id !== newPartitionData._id
+      );
+
+      const overlaps = siblingPartitions.some((sibling) => {
+        const siblingCoords = sibling.GEOMETRY?.coordinates?.[0];
+        if (!siblingCoords) return false;
+        const siblingPoly = turf.polygon([siblingCoords]);
+        return (
+          turf.booleanOverlap(newPoly, siblingPoly) ||
+          turf.booleanContains(siblingPoly, newPoly) ||
+          turf.booleanContains(newPoly, siblingPoly)
+        );
+      });
+
+      if (overlaps) {
+        alert("The new partition overlaps with an existing partition in the same cluster.");
+        return;
+      }
+
+      const area = (turf.area(newPoly) / 1e6).toFixed(2);
       const id = newPartitionData._id || Date.now().toString();
 
       const newPartition = {
@@ -736,7 +809,9 @@ const AddPartitions = ({
         CITY: newPartitionData.city,
         STATE: newPartitionData.state,
         AREA: area,
-        FROM_CLUSTER: editData?._id,
+        // FROM_CLUSTER: editData?._id,
+        FROM_CLUSTER: newPartitionData.fromCluster || editData?.FROM_CLUSTER,
+
         GEOMETRY: {
           type: "Polygon",
           coordinates: [coords],
@@ -750,6 +825,11 @@ const AddPartitions = ({
       alert("Please draw or edit a polygon before saving.");
     }
   };
+useEffect(() => {
+  if (isPreview && drawnItemsRef.current) {
+    drawnItemsRef.current.clearLayers(); // 🧹 Remove old leftover drawn layers
+  }
+}, [isPreview]);
 
   return (
     <div className="w-full h-screen flex flex-col bg-gray-50">
@@ -793,14 +873,15 @@ const AddPartitions = ({
 
       <div className="flex-1">
         <MapContainer
-          center={[17.3871, 78.49167]}
-          zoom={9}
-          style={{ height: "100%", width: "100%" }}
-          whenCreated={(map) => {
-            mapRef.current = map;
-            setTimeout(() => map.invalidateSize(), 200);
-          }}
-        >
+            key={isPreview ? "preview" : "edit"} 
+            center={[17.3871, 78.49167]}
+            zoom={9}
+            style={{ height: "100%", width: "100%" }}
+            whenCreated={(map) => {
+              mapRef.current = map;
+              setTimeout(() => map.invalidateSize(), 200);
+            }}
+          >
           <TileLayer
             attribution="© OpenStreetMap contributors"
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -821,40 +902,72 @@ const AddPartitions = ({
             )}
           </FeatureGroup>
 
-          {/* ✅ Cluster rendering */}
-          {isPreview
-            ? clusters.map((cluster) => {
-                const coords = cluster?.GEOMETRY?.coordinates?.[0];
-                if (!coords) return null;
-                const latlngs = coords.map(([lng, lat]) => [lat, lng]);
-                return (
-                  <Polygon
-                    key={cluster._id}
-                    positions={latlngs}
-                    pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
-                  />
-                );
-              })
-            : editData?.GEOMETRY?.coordinates?.[0] && (
-                <Polygon
-                  positions={editData.GEOMETRY.coordinates[0].map(([lng, lat]) => [lat, lng])}
-                  pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
-                />
-              )}
+          {isPreview ? (
+  <>
+    {clusters.map((cluster) => {
+      const coords = cluster?.GEOMETRY?.coordinates?.[0];
+      if (!coords) return null;
+      const latlngs = coords.map(([lng, lat]) => [lat, lng]);
+      return (
+        <Polygon
+          key={cluster._id}
+          positions={latlngs}
+          pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
+        />
+      );
+    })}
+    {partitions.map((part) => {
+      const coords = part?.GEOMETRY?.coordinates?.[0];
+      if (!coords) return null;
+      const latlngs = coords.map(([lng, lat]) => [lat, lng]);
+      return (
+        <Polygon
+          key={part._id}
+          positions={latlngs}
+          pathOptions={{ color: "#10B981", fillOpacity: 0.2 }}
+        />
+      );
+    })}
+  </>
+) : editData?._id ? (
+  <>
+    {clusters
+      .filter((c) => c._id === (editData.FROM_CLUSTER || editData._id))
+      .map((cluster) => {
+        const coords = cluster?.GEOMETRY?.coordinates?.[0];
+        if (!coords) return null;
+        const latlngs = coords.map(([lng, lat]) => [lat, lng]);
+        return (
+          <Polygon
+            key={cluster._id}
+            positions={latlngs}
+            pathOptions={{ color: "#EF4444", fillOpacity: 0.2 }}
+          />
+        );
+      })}
 
-          {/* ✅ Partition rendering */}
-          {(isPreview ? partitions : partitions.filter((p) => p.FROM_CLUSTER === editData?._id)).map((part) => {
-            const coords = part?.GEOMETRY?.coordinates?.[0];
-            if (!coords) return null;
-            const latlngs = coords.map(([lng, lat]) => [lat, lng]);
-            return (
-              <Polygon
-                key={part._id}
-                positions={latlngs}
-                pathOptions={{ color: "#10B981", fillOpacity: 0.2 }}
-              />
-            );
-          })}
+    {partitions
+      .filter((p) => p.FROM_CLUSTER === (editData.FROM_CLUSTER || editData._id))
+      .map((part) => {
+        const coords = part?.GEOMETRY?.coordinates?.[0];
+        if (!coords) return null;
+        const latlngs = coords.map(([lng, lat]) => [lat, lng]);
+        const isEditing = part._id === editData._id;
+        return (
+          <Polygon
+            key={part._id}
+            positions={latlngs}
+            pathOptions={{
+              color: isEditing ? "#F59E0B" : "#10B981",
+              fillOpacity: 0.2,
+              weight: isEditing ? 3 : 1,
+            }}
+          />
+        );
+      })}
+  </>
+) : null}
+
         </MapContainer>
       </div>
     </div>

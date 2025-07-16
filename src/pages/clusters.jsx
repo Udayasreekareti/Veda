@@ -498,17 +498,72 @@ export default function Cluster() {
     setScreen("cluster");
   };
 
-  const handleDeleteCluster = (id) => {
-    const filteredClusters = clusters.filter((c) => c._id !== id);
-    const filteredPartitions = partitions.filter((p) => p.FROM_CLUSTER !== id);
-    saveClusters(filteredClusters);
-    savePartitions(filteredPartitions);
-  };
+  // const handleDeleteCluster = (id) => {
+  //   const filteredClusters = clusters.filter((c) => c._id !== id);
+  //   const filteredPartitions = partitions.filter((p) => p.FROM_CLUSTER !== id);
+  //   saveClusters(filteredClusters);
+  //   savePartitions(filteredPartitions);
+  // };
 
-  const handleDeletePartition = (id) => {
-    const filtered = partitions.filter((p) => p._id !== id);
-    savePartitions(filtered);
-  };
+const handleDeleteCluster = (clusterId) => {
+  const updatedClusters = clusters.filter(c => c._id !== clusterId);
+  setClusters(updatedClusters);
+  localStorage.setItem("offlineClusters", JSON.stringify(updatedClusters));
+
+  const updatedPartitions = partitions.filter(p => p.FROM_CLUSTER !== clusterId);
+  setPartitions(updatedPartitions);
+  localStorage.setItem("offlinePartitions", JSON.stringify(updatedPartitions));
+
+  // 🧹 Clean previewPolygons
+  const preview = JSON.parse(localStorage.getItem("previewPolygons") || "{}");
+  if (preview.clusters) {
+    preview.clusters = preview.clusters.filter(c => c._id !== clusterId);
+  }
+  if (preview.partitions) {
+    preview.partitions = preview.partitions.filter(p => p.FROM_CLUSTER !== clusterId);
+  }
+  localStorage.setItem("previewPolygons", JSON.stringify(preview));
+};
+
+
+
+
+  // const handleDeletePartition = (id) => {
+  //   const filtered = partitions.filter((p) => p._id !== id);
+  //   savePartitions(filtered);
+  // };
+  const handleDeletePartition = (partitionId) => {
+  const updated = partitions.filter(p => p._id !== partitionId);
+  setPartitions(updated);
+  localStorage.setItem("offlinePartitions", JSON.stringify(updated));
+
+  // 🧹 Clean up previewPolygons if it exists
+  const preview = JSON.parse(localStorage.getItem("previewPolygons") || "{}");
+  if (preview.partitions) {
+    preview.partitions = preview.partitions.filter(p => p._id !== partitionId);
+    localStorage.setItem("previewPolygons", JSON.stringify(preview));
+  }
+
+  // 🧹 Remove polygon from drawnItemsRef
+  if (drawnItemsRef.current) {
+    drawnItemsRef.current.eachLayer((layer) => {
+      const latlngs = layer.getLatLngs()[0];
+      const coords = latlngs.map((p) => [p.lng, p.lat]);
+      coords.push(coords[0]);
+      const layerPoly = turf.polygon([coords]);
+
+      const deletedPartition = partitions.find((p) => p._id === partitionId);
+      if (deletedPartition?.GEOMETRY?.coordinates?.[0]) {
+        const deletedPoly = turf.polygon([deletedPartition.GEOMETRY.coordinates[0]]);
+        if (turf.booleanEqual(layerPoly, deletedPoly)) {
+          drawnItemsRef.current.removeLayer(layer);
+        }
+      }
+    });
+  }
+};
+
+
 
   const handleEdit = (index) => {
     const cluster = clusters[index];
@@ -524,13 +579,21 @@ export default function Cluster() {
     setScreen("addPartitions");
   };
 
-  const handlePreviewAll = () => {
-    localStorage.setItem(
-      "previewPolygons",
-      JSON.stringify({ clusters, partitions })
-    );
-    window.open("/map-view", "_blank");
-  };
+const handlePreviewAll = () => {
+  const cleanClusters = clusters.filter(Boolean);
+  const cleanPartitions = partitions.filter(Boolean);
+  localStorage.setItem(
+    "previewPolygons",
+    JSON.stringify({
+      clusters: cleanClusters,
+      partitions: cleanPartitions,
+    })
+  );
+  localStorage.removeItem("editPolygon");
+  window.open("/map-view", "_blank");
+};
+
+
 
   const cancel = () => {
     setEditData({});
@@ -602,6 +665,19 @@ export default function Cluster() {
                   setScreen("addPartitions");
                 }}
               />
+              {/* <Button
+  type="button"
+  title="Reset All"
+  btnType="danger"
+  onClick={() => {
+    localStorage.removeItem("previewPolygons");
+    localStorage.removeItem("offlineClusters");
+    localStorage.removeItem("offlinePartitions");
+    localStorage.removeItem("editPolygon");
+    window.location.reload();
+  }}
+/> */}
+
               <Button
                 type="button"
                 btnType="save"
